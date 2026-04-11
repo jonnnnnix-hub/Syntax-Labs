@@ -1,6 +1,6 @@
-import { Injectable, Logger } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
-import axios from 'axios';
+import { Injectable, Logger } from "@nestjs/common";
+import { ConfigService } from "@nestjs/config";
+import axios from "axios";
 
 interface OptionsFlow {
   symbol: string;
@@ -8,8 +8,8 @@ interface OptionsFlow {
   time: string;
   strike: number;
   expiration: string;
-  call_put: 'call' | 'put';
-  sentiment: 'bullish' | 'bearish' | 'neutral';
+  call_put: "call" | "put";
+  sentiment: "bullish" | "bearish" | "neutral";
   premium: number;
   size: number;
   volume: number;
@@ -29,10 +29,10 @@ interface DarkPoolPrint {
 export class UnusualWhalesService {
   private readonly logger = new Logger(UnusualWhalesService.name);
   private readonly apiKey: string;
-  private readonly baseUrl = 'https://api.unusualwhales.com/api';
+  private readonly baseUrl = "https://api.unusualwhales.com/api";
 
   constructor(private config: ConfigService) {
-    this.apiKey = this.config.get<string>('UNUSUAL_WHALES_API_KEY') ?? '';
+    this.apiKey = this.config.get<string>("UNUSUAL_WHALES_API_KEY") ?? "";
   }
 
   /**
@@ -40,7 +40,7 @@ export class UnusualWhalesService {
    */
   async getOptionsFlow(symbol?: string): Promise<OptionsFlow[]> {
     if (!this.apiKey) {
-      this.logger.warn('UNUSUAL_WHALES_API_KEY not configured');
+      this.logger.warn("UNUSUAL_WHALES_API_KEY not configured");
       return [];
     }
 
@@ -48,17 +48,20 @@ export class UnusualWhalesService {
       const params: any = {};
       if (symbol) params.symbol = symbol;
 
-      const response = await axios.get<OptionsFlow[]>(`${this.baseUrl}/options-flow`, {
-        headers: {
-          Authorization: `Bearer ${this.apiKey}`,
+      const response = await axios.get<OptionsFlow[]>(
+        `${this.baseUrl}/options-flow`,
+        {
+          headers: {
+            Authorization: `Bearer ${this.apiKey}`,
+          },
+          params,
+          timeout: 15000,
         },
-        params,
-        timeout: 15000,
-      });
+      );
 
       return response.data ?? [];
     } catch (error) {
-      this.logger.error('Failed to fetch options flow:', error);
+      this.logger.error("Failed to fetch options flow:", error);
       return [];
     }
   }
@@ -73,17 +76,20 @@ export class UnusualWhalesService {
       const params: any = {};
       if (symbol) params.symbol = symbol;
 
-      const response = await axios.get<DarkPoolPrint[]>(`${this.baseUrl}/darkpool`, {
-        headers: {
-          Authorization: `Bearer ${this.apiKey}`,
+      const response = await axios.get<DarkPoolPrint[]>(
+        `${this.baseUrl}/darkpool`,
+        {
+          headers: {
+            Authorization: `Bearer ${this.apiKey}`,
+          },
+          params,
+          timeout: 15000,
         },
-        params,
-        timeout: 15000,
-      });
+      );
 
       return response.data ?? [];
     } catch (error) {
-      this.logger.error('Failed to fetch dark pool prints:', error);
+      this.logger.error("Failed to fetch dark pool prints:", error);
       return [];
     }
   }
@@ -95,12 +101,15 @@ export class UnusualWhalesService {
     if (!this.apiKey) return [];
 
     try {
-      const response = await axios.get(`${this.baseUrl}/insider-trades/${symbol}`, {
-        headers: {
-          Authorization: `Bearer ${this.apiKey}`,
+      const response = await axios.get(
+        `${this.baseUrl}/insider-trades/${symbol}`,
+        {
+          headers: {
+            Authorization: `Bearer ${this.apiKey}`,
+          },
+          timeout: 10000,
         },
-        timeout: 10000,
-      });
+      );
 
       return response.data ?? [];
     } catch (error) {

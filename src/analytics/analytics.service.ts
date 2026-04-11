@@ -1,12 +1,12 @@
-import { Injectable } from '@nestjs/common';
-import { PrismaService } from '../prisma/prisma.service';
+import { Injectable } from "@nestjs/common";
+import { PrismaService } from "../prisma/prisma.service";
 
 export interface TrackEventDto {
   eventType: string;
   userId?: string;
   properties?: Record<string, any>;
   metadata?: {
-    platform?: 'ios' | 'android' | 'web';
+    platform?: "ios" | "android" | "web";
     appVersion?: string;
     deviceId?: string;
     sessionId?: string;
@@ -28,7 +28,7 @@ export class AnalyticsService {
         },
       });
     } catch (error) {
-      console.error('Failed to track event:', error);
+      console.error("Failed to track event:", error);
     }
   }
 
@@ -36,7 +36,9 @@ export class AnalyticsService {
     const since = new Date();
     since.setDate(since.getDate() - days);
 
-    const events = await this.prisma.$queryRaw<Array<{ eventType: string; count: bigint }>>`
+    const events = await this.prisma.$queryRaw<
+      Array<{ eventType: string; count: bigint }>
+    >`
       SELECT "eventType", COUNT(*) as count
       FROM "AnalyticsEvent"
       WHERE "createdAt" >= ${since}
@@ -44,7 +46,10 @@ export class AnalyticsService {
       ORDER BY count DESC
     `;
 
-    return events.map((e) => ({ eventType: e.eventType, count: Number(e.count) }));
+    return events.map((e) => ({
+      eventType: e.eventType,
+      count: Number(e.count),
+    }));
   }
 
   async getUserEngagement(days: number = 7) {
@@ -77,7 +82,10 @@ export class AnalyticsService {
     return {
       dailyActiveUsers: Number(dau[0]?.count ?? 0),
       monthlyActiveUsers: Number(mau[0]?.count ?? 0),
-      eventsOverTime: events.map((e) => ({ date: e.date, count: Number(e.count) })),
+      eventsOverTime: events.map((e) => ({
+        date: e.date,
+        count: Number(e.count),
+      })),
     };
   }
 
@@ -85,13 +93,18 @@ export class AnalyticsService {
     const since = new Date();
     since.setDate(since.getDate() - days);
 
-    const platforms = await this.prisma.$queryRaw<Array<{ platform: string; count: bigint }>>`
+    const platforms = await this.prisma.$queryRaw<
+      Array<{ platform: string; count: bigint }>
+    >`
       SELECT metadata->>'platform' as platform, COUNT(*) as count
       FROM "AnalyticsEvent"
       WHERE "createdAt" >= ${since}
       GROUP BY platform
     `;
 
-    return platforms.map((p) => ({ platform: p.platform, count: Number(p.count) }));
+    return platforms.map((p) => ({
+      platform: p.platform,
+      count: Number(p.count),
+    }));
   }
 }

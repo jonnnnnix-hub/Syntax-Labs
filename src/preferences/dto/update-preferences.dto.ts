@@ -1,8 +1,15 @@
-import { IsString, IsOptional, IsBoolean, IsInt, Min, Max } from 'class-validator';
-import { ApiPropertyOptional } from '@nestjs/swagger';
+import {
+  IsString,
+  IsOptional,
+  IsBoolean,
+  IsInt,
+  Min,
+  Max,
+} from "class-validator";
+import { ApiPropertyOptional } from "@nestjs/swagger";
 
 export class UpdatePreferencesDto {
-  @ApiPropertyOptional({ example: 'Robinhood' })
+  @ApiPropertyOptional({ example: "Robinhood" })
   @IsString()
   @IsOptional()
   defaultBroker?: string;

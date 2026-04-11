@@ -1,6 +1,6 @@
-import { Injectable, Logger } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
-import axios from 'axios';
+import { Injectable, Logger } from "@nestjs/common";
+import { ConfigService } from "@nestjs/config";
+import axios from "axios";
 
 export interface ModelVote {
   model: string;
@@ -30,10 +30,10 @@ export interface CommitteeDecision {
 export class AICommitteeService {
   private readonly logger = new Logger(AICommitteeService.name);
   private readonly apiKey: string;
-  private readonly baseUrl = 'https://api.abacus.ai/v1';
+  private readonly baseUrl = "https://api.abacus.ai/v1";
 
   constructor(private config: ConfigService) {
-    this.apiKey = this.config.get<string>('ABACUSAI_API_KEY') ?? '';
+    this.apiKey = this.config.get<string>("ABACUSAI_API_KEY") ?? "";
   }
 
   async getCommitteeDecision(
@@ -46,18 +46,18 @@ export class AICommitteeService {
 
     // Get votes from multiple models in parallel
     const [gpt4Vote, claudeVote, geminiVote] = await Promise.allSettled([
-      this.getModelVote('gpt-4o', prompt),
-      this.getModelVote('claude-3.5-sonnet', prompt),
-      this.getModelVote('gemini-2.0-flash-exp', prompt),
+      this.getModelVote("gpt-4o", prompt),
+      this.getModelVote("claude-3.5-sonnet", prompt),
+      this.getModelVote("gemini-2.0-flash-exp", prompt),
     ]);
 
     const votes: ModelVote[] = [];
-    if (gpt4Vote.status === 'fulfilled') votes.push(gpt4Vote.value);
-    if (claudeVote.status === 'fulfilled') votes.push(claudeVote.value);
-    if (geminiVote.status === 'fulfilled') votes.push(geminiVote.value);
+    if (gpt4Vote.status === "fulfilled") votes.push(gpt4Vote.value);
+    if (claudeVote.status === "fulfilled") votes.push(claudeVote.value);
+    if (geminiVote.status === "fulfilled") votes.push(geminiVote.value);
 
     if (votes.length === 0) {
-      throw new Error('All models failed to provide votes');
+      throw new Error("All models failed to provide votes");
     }
 
     // Calculate consensus
@@ -81,11 +81,11 @@ export class AICommitteeService {
           model,
           messages: [
             {
-              role: 'system',
+              role: "system",
               content:
-                'You are an expert options trading AI. Analyze data and provide strategy recommendations in valid JSON format only.',
+                "You are an expert options trading AI. Analyze data and provide strategy recommendations in valid JSON format only.",
             },
-            { role: 'user', content: prompt },
+            { role: "user", content: prompt },
           ],
           temperature: 0.3,
           max_tokens: 1000,
@@ -93,13 +93,13 @@ export class AICommitteeService {
         {
           headers: {
             Authorization: `Bearer ${this.apiKey}`,
-            'Content-Type': 'application/json',
+            "Content-Type": "application/json",
           },
           timeout: 30000,
         },
       );
 
-      const content = response.data?.choices?.[0]?.message?.content ?? '';
+      const content = response.data?.choices?.[0]?.message?.content ?? "";
       const jsonMatch = content.match(/\{[\s\S]*\}/);
       if (!jsonMatch) {
         throw new Error(`No JSON found in response from ${model}`);
@@ -109,9 +109,9 @@ export class AICommitteeService {
 
       return {
         model,
-        strategy: result.strategy ?? 'Long Call',
+        strategy: result.strategy ?? "Long Call",
         confidence: result.confidence ?? 50,
-        reasoning: result.reasoning ?? 'No reasoning provided',
+        reasoning: result.reasoning ?? "No reasoning provided",
         entryPrice: result.entryPrice ?? 0,
         targetPrice: result.targetPrice ?? 0,
         stopLoss: result.stopLoss ?? 0,
@@ -125,7 +125,7 @@ export class AICommitteeService {
 
   private calculateConsensus(votes: ModelVote[]): CommitteeDecision {
     if (votes.length === 0) {
-      throw new Error('No votes to calculate consensus');
+      throw new Error("No votes to calculate consensus");
     }
 
     // Find most common strategy (weighted by confidence)
@@ -175,7 +175,11 @@ export class AICommitteeService {
     const aiScore = Math.min(100, Math.round(avgConfidence + agreementBonus));
 
     // Combine reasoning from all models
-    const reasoning = this.combineReasoning(votes, consensusStrategy, agreement);
+    const reasoning = this.combineReasoning(
+      votes,
+      consensusStrategy,
+      agreement,
+    );
 
     return {
       consensusStrategy,
@@ -196,25 +200,28 @@ export class AICommitteeService {
     consensusStrategy: string,
     agreement: number,
   ): string {
-    const consensusVotes = votes.filter((v) => v.strategy === consensusStrategy);
+    const consensusVotes = votes.filter(
+      (v) => v.strategy === consensusStrategy,
+    );
 
     let reasoning = `**Multi-Model Consensus (${Math.round(agreement)}% agreement)**\n\n`;
 
     if (agreement === 100) {
-      reasoning += '🎯 **UNANIMOUS** - All models agree on this strategy.\n\n';
+      reasoning += "🎯 **UNANIMOUS** - All models agree on this strategy.\n\n";
     } else if (agreement >= 66) {
-      reasoning += '✅ **STRONG CONSENSUS** - Majority of models agree.\n\n';
+      reasoning += "✅ **STRONG CONSENSUS** - Majority of models agree.\n\n";
     } else {
-      reasoning += '⚠️ **SPLIT DECISION** - Models have differing opinions.\n\n';
+      reasoning +=
+        "⚠️ **SPLIT DECISION** - Models have differing opinions.\n\n";
     }
 
     // Add key insights from each model
     consensusVotes.forEach((vote, idx) => {
-      const modelName = vote.model.includes('gpt')
-        ? 'GPT-4'
-        : vote.model.includes('claude')
-        ? 'Claude'
-        : 'Gemini';
+      const modelName = vote.model.includes("gpt")
+        ? "GPT-4"
+        : vote.model.includes("claude")
+          ? "Claude"
+          : "Gemini";
       reasoning += `**${modelName}** (${vote.confidence}% confidence): ${vote.reasoning.substring(0, 150)}...\n\n`;
     });
 
@@ -227,24 +234,24 @@ export class AICommitteeService {
 **Ticker:** ${ticker}
 
 **Technical Indicators:**
-- RSI: ${dataSignals.technical?.rsi ?? 'N/A'}
-- MACD: ${dataSignals.technical?.macd ?? 'N/A'}
-- Bollinger Bands: ${dataSignals.technical?.bb ?? 'N/A'}
-- EMA Trend: ${dataSignals.technical?.ema ?? 'N/A'}
+- RSI: ${dataSignals.technical?.rsi ?? "N/A"}
+- MACD: ${dataSignals.technical?.macd ?? "N/A"}
+- Bollinger Bands: ${dataSignals.technical?.bb ?? "N/A"}
+- EMA Trend: ${dataSignals.technical?.ema ?? "N/A"}
 
 **Options Data:**
-- IV Rank: ${dataSignals.options?.ivRank ?? 'N/A'}
+- IV Rank: ${dataSignals.options?.ivRank ?? "N/A"}
 - Greeks: ${JSON.stringify(dataSignals.options?.greeks ?? {})}
-- Unusual Activity: ${dataSignals.options?.unusualActivity ? 'Yes' : 'No'}
+- Unusual Activity: ${dataSignals.options?.unusualActivity ? "Yes" : "No"}
 
 **Fundamentals:**
-- Price: $${dataSignals.fundamentals?.price ?? 'N/A'}
-- Market Cap: ${dataSignals.fundamentals?.marketCap ?? 'N/A'}
-- Earnings: ${dataSignals.fundamentals?.earnings ?? 'N/A'}
+- Price: $${dataSignals.fundamentals?.price ?? "N/A"}
+- Market Cap: ${dataSignals.fundamentals?.marketCap ?? "N/A"}
+- Earnings: ${dataSignals.fundamentals?.earnings ?? "N/A"}
 
 **Sentiment:**
-- News Sentiment: ${dataSignals.sentiment?.news ?? 'N/A'}
-- Social Sentiment: ${dataSignals.sentiment?.social ?? 'N/A'}
+- News Sentiment: ${dataSignals.sentiment?.news ?? "N/A"}
+- Social Sentiment: ${dataSignals.sentiment?.social ?? "N/A"}
 
 **Available Strategies:**
 - Long Call (LC) - Bullish, limited risk

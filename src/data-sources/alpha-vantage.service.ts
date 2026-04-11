@@ -1,6 +1,6 @@
-import { Injectable, Logger } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
-import axios from 'axios';
+import { Injectable, Logger } from "@nestjs/common";
+import { ConfigService } from "@nestjs/config";
+import axios from "axios";
 
 /**
  * FREE Alpha Vantage API (25 calls/day free tier)
@@ -10,10 +10,10 @@ import axios from 'axios';
 export class AlphaVantageService {
   private readonly logger = new Logger(AlphaVantageService.name);
   private readonly apiKey: string;
-  private readonly baseUrl = 'https://www.alphavantage.co/query';
+  private readonly baseUrl = "https://www.alphavantage.co/query";
 
   constructor(private config: ConfigService) {
-    this.apiKey = this.config.get<string>('ALPHA_VANTAGE_API_KEY') ?? '';
+    this.apiKey = this.config.get<string>("ALPHA_VANTAGE_API_KEY") ?? "";
   }
 
   /**
@@ -21,13 +21,13 @@ export class AlphaVantageService {
    */
   async getNewsSentiment(ticker?: string, topics?: string): Promise<any> {
     if (!this.apiKey) {
-      this.logger.warn('ALPHA_VANTAGE_API_KEY not configured');
+      this.logger.warn("ALPHA_VANTAGE_API_KEY not configured");
       return null;
     }
 
     try {
       const params: any = {
-        function: 'NEWS_SENTIMENT',
+        function: "NEWS_SENTIMENT",
         apikey: this.apiKey,
       };
 
@@ -41,7 +41,7 @@ export class AlphaVantageService {
 
       return response.data;
     } catch (error) {
-      this.logger.error('Failed to fetch news sentiment:', error);
+      this.logger.error("Failed to fetch news sentiment:", error);
       return null;
     }
   }
@@ -49,17 +49,21 @@ export class AlphaVantageService {
   /**
    * Get SMA (Simple Moving Average)
    */
-  async getSMA(symbol: string, interval = 'daily', timePeriod = 20): Promise<any> {
+  async getSMA(
+    symbol: string,
+    interval = "daily",
+    timePeriod = 20,
+  ): Promise<any> {
     if (!this.apiKey) return null;
 
     try {
       const response = await axios.get(this.baseUrl, {
         params: {
-          function: 'SMA',
+          function: "SMA",
           symbol,
           interval,
           time_period: timePeriod,
-          series_type: 'close',
+          series_type: "close",
           apikey: this.apiKey,
         },
         timeout: 10000,
@@ -81,7 +85,7 @@ export class AlphaVantageService {
     try {
       const response = await axios.get(this.baseUrl, {
         params: {
-          function: 'TOP_GAINERS_LOSERS',
+          function: "TOP_GAINERS_LOSERS",
           apikey: this.apiKey,
         },
         timeout: 10000,
@@ -89,7 +93,7 @@ export class AlphaVantageService {
 
       return response.data;
     } catch (error) {
-      this.logger.error('Failed to fetch top gainers/losers:', error);
+      this.logger.error("Failed to fetch top gainers/losers:", error);
       return null;
     }
   }

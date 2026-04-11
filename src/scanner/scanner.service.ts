@@ -1,17 +1,17 @@
-import { Injectable, Logger } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
-import { PrismaService } from '../prisma/prisma.service';
-import { TaapiService } from '../data-sources/taapi.service';
-import { FmpService } from '../data-sources/fmp.service';
-import { OratsService } from '../data-sources/orats.service';
-import { UnusualWhalesService } from '../data-sources/unusual-whales.service';
-import { PolygonService } from '../data-sources/polygon.service';
-import { FinnhubService } from '../data-sources/finnhub.service';
-import { StockTwitsService } from '../data-sources/stocktwits.service';
-import { FredService } from '../data-sources/fred.service';
-import { AlphaVantageService } from '../data-sources/alpha-vantage.service';
-import { AICommitteeService } from '../ai-committee/ai-committee.service';
-import axios from 'axios';
+import { Injectable, Logger } from "@nestjs/common";
+import { ConfigService } from "@nestjs/config";
+import { PrismaService } from "../prisma/prisma.service";
+import { TaapiService } from "../data-sources/taapi.service";
+import { FmpService } from "../data-sources/fmp.service";
+import { OratsService } from "../data-sources/orats.service";
+import { UnusualWhalesService } from "../data-sources/unusual-whales.service";
+import { PolygonService } from "../data-sources/polygon.service";
+import { FinnhubService } from "../data-sources/finnhub.service";
+import { StockTwitsService } from "../data-sources/stocktwits.service";
+import { FredService } from "../data-sources/fred.service";
+import { AlphaVantageService } from "../data-sources/alpha-vantage.service";
+import { AICommitteeService } from "../ai-committee/ai-committee.service";
+import axios from "axios";
 
 export interface ScannerResult {
   symbol: string;
@@ -39,13 +39,76 @@ export class ScannerService {
 
   // S&P 500 + high-volume tech/growth stocks
   private readonly SCAN_UNIVERSE = [
-    'AAPL', 'MSFT', 'GOOGL', 'AMZN', 'NVDA', 'TSLA', 'META', 'NFLX', 'AMD', 'CRM',
-    'BABA', 'DIS', 'PYPL', 'INTC', 'CSCO', 'ADBE', 'ORCL', 'QCOM', 'TXN', 'AVGO',
-    'COST', 'PEP', 'CMCSA', 'TMUS', 'CHTR', 'SBUX', 'INTU', 'ISRG', 'GILD', 'AMGN',
-    'MDLZ', 'VRTX', 'ADP', 'REGN', 'LRCX', 'KLAC', 'SNPS', 'CDNS', 'ASML', 'AMAT',
-    'MU', 'MRVL', 'NXPI', 'MCHP', 'ADI', 'LULU', 'PANW', 'CRWD', 'ZS', 'DDOG',
-    'SNOW', 'NET', 'TEAM', 'NOW', 'WDAY', 'ZM', 'DOCU', 'OKTA', 'SPLK', 'FTNT',
-    'SPY', 'QQQ', 'IWM', 'DIA', 'EEM', 'TLT', 'GLD', 'SLV', 'USO', 'XLE',
+    "AAPL",
+    "MSFT",
+    "GOOGL",
+    "AMZN",
+    "NVDA",
+    "TSLA",
+    "META",
+    "NFLX",
+    "AMD",
+    "CRM",
+    "BABA",
+    "DIS",
+    "PYPL",
+    "INTC",
+    "CSCO",
+    "ADBE",
+    "ORCL",
+    "QCOM",
+    "TXN",
+    "AVGO",
+    "COST",
+    "PEP",
+    "CMCSA",
+    "TMUS",
+    "CHTR",
+    "SBUX",
+    "INTU",
+    "ISRG",
+    "GILD",
+    "AMGN",
+    "MDLZ",
+    "VRTX",
+    "ADP",
+    "REGN",
+    "LRCX",
+    "KLAC",
+    "SNPS",
+    "CDNS",
+    "ASML",
+    "AMAT",
+    "MU",
+    "MRVL",
+    "NXPI",
+    "MCHP",
+    "ADI",
+    "LULU",
+    "PANW",
+    "CRWD",
+    "ZS",
+    "DDOG",
+    "SNOW",
+    "NET",
+    "TEAM",
+    "NOW",
+    "WDAY",
+    "ZM",
+    "DOCU",
+    "OKTA",
+    "SPLK",
+    "FTNT",
+    "SPY",
+    "QQQ",
+    "IWM",
+    "DIA",
+    "EEM",
+    "TLT",
+    "GLD",
+    "SLV",
+    "USO",
+    "XLE",
   ];
 
   constructor(
@@ -62,14 +125,14 @@ export class ScannerService {
     private alphaVantage: AlphaVantageService,
     private aiCommittee: AICommitteeService,
   ) {
-    this.abacusApiKey = this.config.get<string>('ABACUSAI_API_KEY') ?? '';
+    this.abacusApiKey = this.config.get<string>("ABACUSAI_API_KEY") ?? "";
   }
 
   /**
    * Main scanner - runs through universe and finds setups
    */
   async scanMarket(): Promise<ScannerResult[]> {
-    this.logger.log('Starting market scan...');
+    this.logger.log("Starting market scan...");
 
     const results: ScannerResult[] = [];
 
@@ -81,10 +144,10 @@ export class ScannerService {
     for (let i = 0; i < this.SCAN_UNIVERSE.length; i += batchSize) {
       const batch = this.SCAN_UNIVERSE.slice(i, i + batchSize);
       const batchResults = await Promise.all(
-        batch.map((symbol) => this.analyzeSymbol(symbol, macroData))
+        batch.map((symbol) => this.analyzeSymbol(symbol, macroData)),
       );
 
-      results.push(...batchResults.filter((r) => r !== null) as ScannerResult[]);
+      results.push(...batchResults.filter((r) => r !== null));
 
       // Rate limiting: wait 1 second between batches
       if (i + batchSize < this.SCAN_UNIVERSE.length) {
@@ -103,24 +166,30 @@ export class ScannerService {
   /**
    * Analyze a single symbol across all data sources
    */
-  private async analyzeSymbol(symbol: string, macroData: any): Promise<ScannerResult | null> {
+  private async analyzeSymbol(
+    symbol: string,
+    macroData: any,
+  ): Promise<ScannerResult | null> {
     try {
       // Fetch all data in parallel
-      const [quote, rsi, macd, ivRank, optionsFlow, sentiment, news] = await Promise.all([
-        this.fmp.getQuote(symbol),
-        this.taapi.getRSI(symbol),
-        this.taapi.getMACD(symbol),
-        this.orats.getIVRank(symbol),
-        this.unusualWhales.getOptionsFlow(symbol),
-        this.stocktwits.getMessages(symbol),
-        this.finnhub.getNews(symbol),
-      ]);
+      const [quote, rsi, macd, ivRank, optionsFlow, sentiment, news] =
+        await Promise.all([
+          this.fmp.getQuote(symbol),
+          this.taapi.getRSI(symbol),
+          this.taapi.getMACD(symbol),
+          this.orats.getIVRank(symbol),
+          this.unusualWhales.getOptionsFlow(symbol),
+          this.stocktwits.getMessages(symbol),
+          this.finnhub.getNews(symbol),
+        ]);
 
       // Skip if no quote data
       if (!quote) return null;
 
       // Calculate sentiment score
-      const sentimentScore = this.stocktwits.calculateSentiment(sentiment ?? []);
+      const sentimentScore = this.stocktwits.calculateSentiment(
+        sentiment ?? [],
+      );
 
       // Detect setup signals
       const signals = {
@@ -177,7 +246,7 @@ export class ScannerService {
       fedFundsRate: fedFunds,
       vix,
       treasuryYield,
-      marketRegime: vix && vix > 25 ? 'high_volatility' : 'normal',
+      marketRegime: vix && vix > 25 ? "high_volatility" : "normal",
     };
   }
 
@@ -185,7 +254,11 @@ export class ScannerService {
    * Use Multi-Model AI Committee to analyze signals and generate trade setup
    * Now using GPT-4o + Claude + Gemini for consensus-based decisions
    */
-  private async generateSetupWithAI(symbol: string, quote: any, signals: any): Promise<any> {
+  private async generateSetupWithAI(
+    symbol: string,
+    quote: any,
+    signals: any,
+  ): Promise<any> {
     if (!this.abacusApiKey) {
       // Fallback to simple heuristics if no LLM available
       return this.generateSetupHeuristic(symbol, quote, signals);
@@ -202,27 +275,36 @@ export class ScannerService {
           earnings: quote.earningsDate,
         },
         sentiment: {
-          news: signals.sentiment.score > 0 ? 'Positive' : signals.sentiment.score < 0 ? 'Negative' : 'Neutral',
+          news:
+            signals.sentiment.score > 0
+              ? "Positive"
+              : signals.sentiment.score < 0
+                ? "Negative"
+                : "Neutral",
           social: signals.sentiment.social,
         },
         macro: signals.macro,
       };
 
       // Get multi-model consensus decision
-      const decision = await this.aiCommittee.getCommitteeDecision(symbol, dataSignals);
+      const decision = await this.aiCommittee.getCommitteeDecision(
+        symbol,
+        dataSignals,
+      );
 
       // Map strategy abbreviations
       const strategyMap: Record<string, string> = {
-        'Long Call': 'LC',
-        'Long Put': 'LP',
-        'Call Credit Spread': 'CCS',
-        'Put Credit Spread': 'PCS',
-        'Iron Condor': 'IC',
-        'Straddle': 'Straddle',
-        'Strangle': 'Strangle',
+        "Long Call": "LC",
+        "Long Put": "LP",
+        "Call Credit Spread": "CCS",
+        "Put Credit Spread": "PCS",
+        "Iron Condor": "IC",
+        Straddle: "Straddle",
+        Strangle: "Strangle",
       };
 
-      const strategy = strategyMap[decision.consensusStrategy] || decision.consensusStrategy;
+      const strategy =
+        strategyMap[decision.consensusStrategy] || decision.consensusStrategy;
 
       // Calculate strike and expiration
       const strike = this.calculateStrike(quote.price, strategy);
@@ -241,11 +323,15 @@ export class ScannerService {
 
       // Validate setup (more conservative with committee)
       if (!setup || setup.aiScore < 60 || setup.successRate < 65) {
-        this.logger.log(`Committee rejected ${symbol}: AI Score ${setup?.aiScore ?? 0}/100`);
+        this.logger.log(
+          `Committee rejected ${symbol}: AI Score ${setup?.aiScore ?? 0}/100`,
+        );
         return null;
       }
 
-      this.logger.log(`✅ Committee approved ${symbol}: ${strategy} (AI ${setup.aiScore}/100, ${setup.agreement}% agreement)`);
+      this.logger.log(
+        `✅ Committee approved ${symbol}: ${strategy} (AI ${setup.aiScore}/100, ${setup.agreement}% agreement)`,
+      );
 
       return setup;
     } catch (error) {
@@ -258,22 +344,22 @@ export class ScannerService {
    * Calculate optimal strike price based on strategy
    */
   private calculateStrike(currentPrice: number, strategy: string): number {
-    const price = parseFloat(currentPrice?.toString() ?? '0');
-    
+    const price = parseFloat(currentPrice?.toString() ?? "0");
+
     switch (strategy) {
-      case 'LC': // Long Call - slightly OTM
+      case "LC": // Long Call - slightly OTM
         return Math.round(price * 1.02);
-      case 'LP': // Long Put - slightly OTM
+      case "LP": // Long Put - slightly OTM
         return Math.round(price * 0.98);
-      case 'CCS': // Call Credit Spread - OTM
+      case "CCS": // Call Credit Spread - OTM
         return Math.round(price * 1.05);
-      case 'PCS': // Put Credit Spread - OTM
+      case "PCS": // Put Credit Spread - OTM
         return Math.round(price * 0.95);
-      case 'IC': // Iron Condor - centered on current price
+      case "IC": // Iron Condor - centered on current price
         return Math.round(price);
-      case 'Straddle': // ATM
+      case "Straddle": // ATM
         return Math.round(price);
-      case 'Strangle': // Slightly OTM
+      case "Strangle": // Slightly OTM
         return Math.round(price);
       default:
         return Math.round(price);
@@ -286,54 +372,60 @@ export class ScannerService {
   private calculateExpiration(daysOut: number): string {
     const date = new Date();
     date.setDate(date.getDate() + daysOut);
-    return date.toISOString().split('T')[0];
+    return date.toISOString().split("T")[0];
   }
 
   /**
    * Fallback heuristic-based setup generation (when LLM unavailable)
    */
-  private generateSetupHeuristic(symbol: string, quote: any, signals: any): any {
+  private generateSetupHeuristic(
+    symbol: string,
+    quote: any,
+    signals: any,
+  ): any {
     const rsi = signals.technical.rsi ?? 50;
     const ivRank = signals.options.ivRank ?? 50;
     const sentimentScore = signals.sentiment.score ?? 0;
     const vix = signals.macro.vix ?? 15;
 
-    let strategy = 'LC';
+    let strategy = "LC";
     let strike = Math.round(quote.price);
     let successRate = 65;
     let aiScore = 60;
-    let reasoning = 'Neutral setup';
+    let reasoning = "Neutral setup";
 
     // Bullish setup: RSI < 40, positive sentiment, low VIX
     if (rsi < 40 && sentimentScore > 0.3 && vix < 20) {
-      strategy = 'LC';
+      strategy = "LC";
       strike = Math.round(quote.price * 1.05); // 5% OTM call
       successRate = 72;
       aiScore = 75;
-      reasoning = 'Oversold with bullish sentiment, low volatility environment';
+      reasoning = "Oversold with bullish sentiment, low volatility environment";
     }
     // Bearish setup: RSI > 60, negative sentiment
     else if (rsi > 60 && sentimentScore < -0.3) {
-      strategy = 'LP';
+      strategy = "LP";
       strike = Math.round(quote.price * 0.95); // 5% OTM put
       successRate = 68;
       aiScore = 72;
-      reasoning = 'Overbought with bearish sentiment';
+      reasoning = "Overbought with bearish sentiment";
     }
     // High IV setup: sell premium
     else if (ivRank > 70) {
-      strategy = 'IC'; // Iron Condor
+      strategy = "IC"; // Iron Condor
       strike = Math.round(quote.price);
       successRate = 70;
       aiScore = 68;
-      reasoning = 'High IV rank, sell premium strategy';
+      reasoning = "High IV rank, sell premium strategy";
     }
     // No clear edge
     else {
       return null;
     }
 
-    const expiration = new Date(Date.now() + 21 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]; // 3 weeks out
+    const expiration = new Date(Date.now() + 21 * 24 * 60 * 60 * 1000)
+      .toISOString()
+      .split("T")[0]; // 3 weeks out
 
     return {
       strategy,
@@ -350,7 +442,7 @@ export class ScannerService {
    */
   async getRecentHighConfidencePicks(): Promise<any[]> {
     const fiveMinutesAgo = new Date(Date.now() - 5 * 60 * 1000);
-    
+
     return this.prisma.pick.findMany({
       where: {
         aiScore: {
@@ -361,7 +453,7 @@ export class ScannerService {
         },
       },
       orderBy: {
-        aiScore: 'desc',
+        aiScore: "desc",
       },
     });
   }
@@ -375,25 +467,25 @@ export class ScannerService {
     const picks = results.map((result) => {
       const currentPrice = result.signals.technical.price ?? 100;
       const strikePrice = result.strike;
-      
+
       // Calculate reasonable entry/target/stop based on strategy
       let entryPrice = strikePrice * 0.1; // Default ~10% of strike
       let targetPrice = entryPrice * 1.5; // 50% profit target
       let stopLoss = entryPrice * 0.5; // 50% stop loss
-      
+
       // Adjust based on strategy
-      if (result.strategy === 'LC' || result.strategy === 'LP') {
+      if (result.strategy === "LC" || result.strategy === "LP") {
         // Long options: use premium estimate
         entryPrice = strikePrice * 0.05; // ~5% of strike as premium
         targetPrice = entryPrice * 2; // 100% profit target
         stopLoss = entryPrice * 0.3; // 70% stop loss
-      } else if (result.strategy === 'CCS' || result.strategy === 'PCS') {
+      } else if (result.strategy === "CCS" || result.strategy === "PCS") {
         // Credit spreads: use width-based premium
         entryPrice = strikePrice * 0.02; // ~2% credit collected
         targetPrice = entryPrice * 0.5; // Close at 50% profit
         stopLoss = entryPrice * 2; // Stop if doubles (loss of 1x premium)
       }
-      
+
       return {
         ticker: result.symbol,
         strategy: result.strategy,
@@ -412,6 +504,6 @@ export class ScannerService {
       skipDuplicates: true,
     });
 
-    this.logger.log('Picks saved successfully');
+    this.logger.log("Picks saved successfully");
   }
 }
