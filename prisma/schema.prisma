@@ -1,0 +1,154 @@
+// This is your Prisma schema file
+
+generator client {
+    provider = "prisma-client-js"
+    binaryTargets = ["native", "linux-musl-arm64-openssl-3.0.x"]
+    output = "/home/ubuntu/flowedge_mobile_app/nodejs_space/node_modules/.prisma/client"
+}
+
+datasource db {
+    provider = "postgresql"
+    url      = env("DATABASE_URL")
+}
+
+model user {
+  id         String   @id @default(uuid()) @db.Uuid
+  email      String   @unique
+  password   String
+  name       String
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  positions       position[]
+  watchlistItems  watchlistitem[]
+  pickActions     pickaction[]
+  preferences     userpreferences?
+  pushTokens      pushtoken[]
+
+  @@map("user")
+}
+
+model pick {
+  id           String   @id @default(uuid()) @db.Uuid
+  ticker       String
+  strategy     String
+  strikePrice  Float    @map("strike_price")
+  expiry       DateTime
+  entryPrice   Float    @map("entry_price")
+  targetPrice  Float    @map("target_price")
+  stopLoss     Float    @map("stop_loss")
+  aiScore      Float    @map("ai_score")
+  successRate  Int      @map("success_rate")
+  isActive     Boolean  @default(true) @map("is_active")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  pickActions    pickaction[]
+  watchlistItems watchlistitem[]
+  positions      position[]
+
+  @@index([successRate])
+  @@index([ticker])
+  @@index([createdAt(sort: Desc)])
+  @@map("pick")
+}
+
+model pickaction {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  pickId    String   @map("pick_id") @db.Uuid
+  action    String   // "save" or "skip"
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user user @relation(fields: [userId], references: [id], onDelete: Cascade)
+  pick pick @relation(fields: [pickId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, pickId])
+  @@map("pickaction")
+}
+
+model watchlistitem {
+  id      String   @id @default(uuid()) @db.Uuid
+  userId  String   @map("user_id") @db.Uuid
+  pickId  String   @map("pick_id") @db.Uuid
+  savedAt DateTime @default(now()) @map("saved_at")
+
+  user user @relation(fields: [userId], references: [id], onDelete: Cascade)
+  pick pick @relation(fields: [pickId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, pickId])
+  @@map("watchlistitem")
+}
+
+model position {
+  id             String    @id @default(uuid()) @db.Uuid
+  userId         String    @map("user_id") @db.Uuid
+  pickId         String?   @map("pick_id") @db.Uuid
+  ticker         String
+  strategy       String
+  strikePrice    Float     @map("strike_price")
+  expiry         DateTime
+  entryPrice     Float     @map("entry_price")
+  exitPrice      Float?    @map("exit_price")
+  quantity       Int       @default(1)
+  stopLoss       Float?    @map("stop_loss")
+  targetPrice    Float?    @map("target_price")
+  pnl            Float?
+  status         String    @default("active") // "active" or "closed"
+  checkEntry     Boolean   @default(false) @map("check_entry")
+  checkStopLoss  Boolean   @default(false) @map("check_stop_loss")
+  checkTarget    Boolean   @default(false) @map("check_target")
+  notes          String?
+  closedAt       DateTime? @map("closed_at")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+
+  user user  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  pick pick? @relation(fields: [pickId], references: [id], onDelete: SetNull)
+
+  @@index([userId, status])
+  @@index([ticker])
+  @@index([createdAt(sort: Desc)])
+  @@map("position")
+}
+
+model userpreferences {
+  id                      String   @id @default(uuid()) @db.Uuid
+  userId                  String   @unique @map("user_id") @db.Uuid
+  defaultBroker           String?  @map("default_broker")
+  successRateThreshold    Int      @default(65) @map("success_rate_threshold")
+  pushEnabled             Boolean  @default(true) @map("push_enabled")
+  newPicksNotify          Boolean  @default(true) @map("new_picks_notify")
+  portfolioAlertsNotify   Boolean  @default(true) @map("portfolio_alerts_notify")
+  createdAt               DateTime @default(now()) @map("created_at")
+  updatedAt               DateTime @updatedAt @map("updated_at")
+
+  user user @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("userpreferences")
+}
+
+model pushtoken {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  token     String
+  platform  String   // "ios", "android", or "web"
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user user @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, token])
+  @@map("pushtoken")
+}
+
+model AnalyticsEvent {
+  id         String   @id @default(uuid()) @db.Uuid
+  eventType  String   @map("eventType")
+  userId     String?  @map("userId")
+  properties Json?
+  metadata   Json?
+  createdAt  DateTime @default(now())
+
+  @@index([eventType, createdAt])
+  @@index([userId, createdAt])
+  @@map("AnalyticsEvent")
+}
