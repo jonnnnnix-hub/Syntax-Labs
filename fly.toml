@@ -7,6 +7,9 @@ primary_region = "iad"
 [build]
   dockerfile = "Dockerfile"
 
+[deploy]
+  release_command = "npx prisma migrate deploy"
+
 [env]
   NODE_ENV = "production"
   PORT = "3000"
@@ -31,6 +34,3 @@ primary_region = "iad"
   cpu_kind = "shared"
   cpus = 1
 
-[[statics]]
-  guest_path = "/app/public"
-  url_prefix = "/public"

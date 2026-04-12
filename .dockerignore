@@ -1,0 +1,11 @@
+.git
+node_modules
+dist
+react_native_space
+*.md
+*.pdf
+.claude
+.env*
+coverage
+test
+.github

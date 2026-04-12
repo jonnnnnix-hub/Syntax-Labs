@@ -1,6 +1,6 @@
-import { Injectable, Logger } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
-import axios from 'axios';
+import { Injectable, Logger } from "@nestjs/common";
+import { ConfigService } from "@nestjs/config";
+import axios from "axios";
 
 interface FinnhubNews {
   category: string;
@@ -24,34 +24,45 @@ interface FinnhubSentiment {
 export class FinnhubService {
   private readonly logger = new Logger(FinnhubService.name);
   private readonly apiKey: string;
-  private readonly baseUrl = 'https://finnhub.io/api/v1';
+  private readonly baseUrl = "https://finnhub.io/api/v1";
 
   constructor(private config: ConfigService) {
-    this.apiKey = this.config.get<string>('FINNHUB_API_KEY') ?? '';
+    this.apiKey = this.config.get<string>("FINNHUB_API_KEY") ?? "";
   }
 
   /**
    * Get company news for a symbol
    */
-  async getNews(symbol: string, fromDate?: string, toDate?: string): Promise<FinnhubNews[]> {
+  async getNews(
+    symbol: string,
+    fromDate?: string,
+    toDate?: string,
+  ): Promise<FinnhubNews[]> {
     if (!this.apiKey) {
-      this.logger.warn('FINNHUB_API_KEY not configured');
+      this.logger.warn("FINNHUB_API_KEY not configured");
       return [];
     }
 
     try {
-      const from = fromDate ?? new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
-      const to = toDate ?? new Date().toISOString().split('T')[0];
+      const from =
+        fromDate ??
+        new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)
+          .toISOString()
+          .split("T")[0];
+      const to = toDate ?? new Date().toISOString().split("T")[0];
 
-      const response = await axios.get<FinnhubNews[]>(`${this.baseUrl}/company-news`, {
-        params: {
-          token: this.apiKey,
-          symbol,
-          from,
-          to,
+      const response = await axios.get<FinnhubNews[]>(
+        `${this.baseUrl}/company-news`,
+        {
+          params: {
+            token: this.apiKey,
+            symbol,
+            from,
+            to,
+          },
+          timeout: 10000,
         },
-        timeout: 10000,
-      });
+      );
 
       return response.data ?? [];
     } catch (error) {
@@ -63,7 +74,7 @@ export class FinnhubService {
   /**
    * Get market news (general)
    */
-  async getMarketNews(category = 'general'): Promise<FinnhubNews[]> {
+  async getMarketNews(category = "general"): Promise<FinnhubNews[]> {
     if (!this.apiKey) return [];
 
     try {
@@ -77,7 +88,7 @@ export class FinnhubService {
 
       return response.data ?? [];
     } catch (error) {
-      this.logger.error('Failed to fetch market news:', error);
+      this.logger.error("Failed to fetch market news:", error);
       return [];
     }
   }

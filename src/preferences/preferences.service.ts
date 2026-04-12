@@ -1,6 +1,6 @@
-import { Injectable, Logger } from '@nestjs/common';
-import { PrismaService } from '../prisma/prisma.service';
-import { UpdatePreferencesDto } from './dto/update-preferences.dto';
+import { Injectable, Logger } from "@nestjs/common";
+import { PrismaService } from "../prisma/prisma.service";
+import { UpdatePreferencesDto } from "./dto/update-preferences.dto";
 
 @Injectable()
 export class PreferencesService {
@@ -65,11 +65,16 @@ export class PreferencesService {
       } else {
         // Update existing
         const updateData: any = {};
-        if (dto.defaultBroker !== undefined) updateData.defaultBroker = dto.defaultBroker;
-        if (dto.successRateThreshold !== undefined) updateData.successRateThreshold = dto.successRateThreshold;
-        if (dto.pushEnabled !== undefined) updateData.pushEnabled = dto.pushEnabled;
-        if (dto.newPicksNotify !== undefined) updateData.newPicksNotify = dto.newPicksNotify;
-        if (dto.portfolioAlertsNotify !== undefined) updateData.portfolioAlertsNotify = dto.portfolioAlertsNotify;
+        if (dto.defaultBroker !== undefined)
+          updateData.defaultBroker = dto.defaultBroker;
+        if (dto.successRateThreshold !== undefined)
+          updateData.successRateThreshold = dto.successRateThreshold;
+        if (dto.pushEnabled !== undefined)
+          updateData.pushEnabled = dto.pushEnabled;
+        if (dto.newPicksNotify !== undefined)
+          updateData.newPicksNotify = dto.newPicksNotify;
+        if (dto.portfolioAlertsNotify !== undefined)
+          updateData.portfolioAlertsNotify = dto.portfolioAlertsNotify;
 
         preferences = await this.prisma.userpreferences.update({
           where: { userId },

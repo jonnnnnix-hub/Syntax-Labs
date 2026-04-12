@@ -1,6 +1,6 @@
-import { Injectable, Logger } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
-import axios from 'axios';
+import { Injectable, Logger } from "@nestjs/common";
+import { ConfigService } from "@nestjs/config";
+import axios from "axios";
 
 interface PolygonQuote {
   symbol: string;
@@ -18,7 +18,7 @@ interface PolygonOptionsChain {
   symbol: string;
   strike: number;
   expiration: string;
-  type: 'call' | 'put';
+  type: "call" | "put";
   bid: number;
   ask: number;
   last: number;
@@ -35,10 +35,10 @@ interface PolygonOptionsChain {
 export class PolygonService {
   private readonly logger = new Logger(PolygonService.name);
   private readonly apiKey: string;
-  private readonly baseUrl = 'https://api.polygon.io';
+  private readonly baseUrl = "https://api.polygon.io";
 
   constructor(private config: ConfigService) {
-    this.apiKey = this.config.get<string>('POLYGON_API_KEY') ?? '';
+    this.apiKey = this.config.get<string>("POLYGON_API_KEY") ?? "";
   }
 
   /**
@@ -46,15 +46,18 @@ export class PolygonService {
    */
   async getQuote(symbol: string): Promise<PolygonQuote | null> {
     if (!this.apiKey) {
-      this.logger.warn('POLYGON_API_KEY not configured');
+      this.logger.warn("POLYGON_API_KEY not configured");
       return null;
     }
 
     try {
-      const response = await axios.get(`${this.baseUrl}/v2/last/trade/${symbol}`, {
-        params: { apiKey: this.apiKey },
-        timeout: 10000,
-      });
+      const response = await axios.get(
+        `${this.baseUrl}/v2/last/trade/${symbol}`,
+        {
+          params: { apiKey: this.apiKey },
+          timeout: 10000,
+        },
+      );
 
       return response.data?.results ?? null;
     } catch (error) {
@@ -66,23 +69,29 @@ export class PolygonService {
   /**
    * Get options chain for a symbol
    */
-  async getOptionsChain(symbol: string, expirationDate?: string): Promise<PolygonOptionsChain[]> {
+  async getOptionsChain(
+    symbol: string,
+    expirationDate?: string,
+  ): Promise<PolygonOptionsChain[]> {
     if (!this.apiKey) return [];
 
     try {
       const params: any = {
         apiKey: this.apiKey,
-        'underlying_asset': symbol,
+        underlying_asset: symbol,
       };
 
       if (expirationDate) {
         params.expiration_date = expirationDate;
       }
 
-      const response = await axios.get(`${this.baseUrl}/v3/snapshot/options/${symbol}`, {
-        params,
-        timeout: 15000,
-      });
+      const response = await axios.get(
+        `${this.baseUrl}/v3/snapshot/options/${symbol}`,
+        {
+          params,
+          timeout: 15000,
+        },
+      );
 
       return response.data?.results ?? [];
     } catch (error) {
@@ -94,7 +103,12 @@ export class PolygonService {
   /**
    * Get historical OHLCV data
    */
-  async getHistoricalBars(symbol: string, from: string, to: string, timespan = 'day'): Promise<any[]> {
+  async getHistoricalBars(
+    symbol: string,
+    from: string,
+    to: string,
+    timespan = "day",
+  ): Promise<any[]> {
     if (!this.apiKey) return [];
 
     try {
@@ -103,12 +117,15 @@ export class PolygonService {
         {
           params: { apiKey: this.apiKey },
           timeout: 15000,
-        }
+        },
       );
 
       return response.data?.results ?? [];
     } catch (error) {
-      this.logger.error(`Failed to fetch historical bars for ${symbol}:`, error);
+      this.logger.error(
+        `Failed to fetch historical bars for ${symbol}:`,
+        error,
+      );
       return [];
     }
   }

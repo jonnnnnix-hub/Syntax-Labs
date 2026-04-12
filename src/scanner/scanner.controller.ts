@@ -1,11 +1,11 @@
-import { Controller, Post, Get, UseGuards, Logger } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
-import { ScannerService } from './scanner.service';
-import { JwtAuthGuard } from '../auth/jwt-auth.guard';
-import { PushNotificationsService } from '../push-notifications/push-notifications.service';
+import { Controller, Post, Get, UseGuards, Logger } from "@nestjs/common";
+import { ApiTags, ApiOperation, ApiBearerAuth } from "@nestjs/swagger";
+import { ScannerService } from "./scanner.service";
+import { JwtAuthGuard } from "../auth/jwt-auth.guard";
+import { PushNotificationsService } from "../push-notifications/push-notifications.service";
 
-@ApiTags('Scanner')
-@Controller('scanner')
+@ApiTags("Scanner")
+@Controller("scanner")
 export class ScannerController {
   private readonly logger = new Logger(ScannerController.name);
 
@@ -18,15 +18,16 @@ export class ScannerController {
    * Manually trigger market scan (admin only)
    * In production, this would be called by a cron job
    */
-  @Post('run')
+  @Post("run")
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
   @ApiOperation({
-    summary: 'Run market scanner',
-    description: 'Scans the market for high-probability options setups and saves them as picks',
+    summary: "Run market scanner",
+    description:
+      "Scans the market for high-probability options setups and saves them as picks",
   })
   async runScan() {
-    this.logger.log('Manual scan triggered');
+    this.logger.log("Manual scan triggered");
 
     const results = await this.scannerService.scanMarket();
 
@@ -34,17 +35,25 @@ export class ScannerController {
     await this.scannerService.savePicksToDatabase(results);
 
     // Get recently saved high-confidence picks from database
-    const highConfidencePicks = await this.scannerService.getRecentHighConfidencePicks();
-    
+    const highConfidencePicks =
+      await this.scannerService.getRecentHighConfidencePicks();
+
     // Send push notifications for each high-confidence pick
     if (highConfidencePicks.length > 0) {
-      this.logger.log(`Sending push notifications for ${highConfidencePicks.length} high-confidence picks`);
-      
+      this.logger.log(
+        `Sending push notifications for ${highConfidencePicks.length} high-confidence picks`,
+      );
+
       for (const pick of highConfidencePicks) {
         try {
-          await this.pushNotificationsService.sendHighConfidencePickNotifications(pick.id);
+          await this.pushNotificationsService.sendHighConfidencePickNotifications(
+            pick.id,
+          );
         } catch (error) {
-          this.logger.error(`Failed to send notification for pick ${pick.id}:`, error);
+          this.logger.error(
+            `Failed to send notification for pick ${pick.id}:`,
+            error,
+          );
         }
       }
     }
@@ -61,26 +70,26 @@ export class ScannerController {
   /**
    * Get scanner status (last run time, config, etc.)
    */
-  @Get('status')
+  @Get("status")
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
-  @ApiOperation({ summary: 'Get scanner status' })
+  @ApiOperation({ summary: "Get scanner status" })
   async getStatus() {
     return {
-      status: 'ready',
+      status: "ready",
       scanUniverse: 70, // Number of symbols scanned
       dataSources: {
-        taapi: '✓',
-        fmp: '✓',
-        orats: '✓',
-        unusualWhales: '✓',
-        polygon: '✓',
-        finnhub: '✓',
-        stocktwits: '✓',
-        fred: '✓ (FREE)',
-        alphaVantage: '✓ (FREE)',
+        taapi: "✓",
+        fmp: "✓",
+        orats: "✓",
+        unusualWhales: "✓",
+        polygon: "✓",
+        finnhub: "✓",
+        stocktwits: "✓",
+        fred: "✓ (FREE)",
+        alphaVantage: "✓ (FREE)",
       },
-      aiModel: 'Abacus AI GPT-4o',
+      aiModel: "Abacus AI GPT-4o",
       minSuccessRate: 65,
       pushNotificationThreshold: 80,
     };

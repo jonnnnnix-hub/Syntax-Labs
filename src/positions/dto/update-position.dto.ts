@@ -1,5 +1,11 @@
-import { IsString, IsOptional, IsNumber, IsIn, IsBoolean } from 'class-validator';
-import { ApiPropertyOptional } from '@nestjs/swagger';
+import {
+  IsString,
+  IsOptional,
+  IsNumber,
+  IsIn,
+  IsBoolean,
+} from "class-validator";
+import { ApiPropertyOptional } from "@nestjs/swagger";
 
 export class UpdatePositionDto {
   @ApiPropertyOptional({ example: 7.5 })
@@ -7,11 +13,11 @@ export class UpdatePositionDto {
   @IsOptional()
   exitPrice?: number;
 
-  @ApiPropertyOptional({ example: 'active', enum: ['active', 'closed'] })
+  @ApiPropertyOptional({ example: "active", enum: ["active", "closed"] })
   @IsString()
   @IsOptional()
-  @IsIn(['active', 'closed'])
-  status?: 'active' | 'closed';
+  @IsIn(["active", "closed"])
+  status?: "active" | "closed";
 
   @ApiPropertyOptional({ example: 4.5 })
   @IsNumber()
@@ -23,7 +29,7 @@ export class UpdatePositionDto {
   @IsOptional()
   targetPrice?: number;
 
-  @ApiPropertyOptional({ example: 'Updated trade notes' })
+  @ApiPropertyOptional({ example: "Updated trade notes" })
   @IsString()
   @IsOptional()
   notes?: string;

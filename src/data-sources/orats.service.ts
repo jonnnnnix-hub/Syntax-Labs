@@ -1,6 +1,6 @@
-import { Injectable, Logger } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
-import axios from 'axios';
+import { Injectable, Logger } from "@nestjs/common";
+import { ConfigService } from "@nestjs/config";
+import axios from "axios";
 
 interface OratsStrike {
   ticker: string;
@@ -35,10 +35,10 @@ interface OratsStrike {
 export class OratsService {
   private readonly logger = new Logger(OratsService.name);
   private readonly apiKey: string;
-  private readonly baseUrl = 'https://api.orats.io/datav2';
+  private readonly baseUrl = "https://api.orats.io/datav2";
 
   constructor(private config: ConfigService) {
-    this.apiKey = this.config.get<string>('ORATS_API_KEY') ?? '';
+    this.apiKey = this.config.get<string>("ORATS_API_KEY") ?? "";
   }
 
   /**
@@ -47,18 +47,21 @@ export class OratsService {
    */
   async getStrikes(symbol: string): Promise<OratsStrike[]> {
     if (!this.apiKey) {
-      this.logger.warn('ORATS_API_KEY not configured');
+      this.logger.warn("ORATS_API_KEY not configured");
       return [];
     }
 
     try {
-      const response = await axios.get<{ data: OratsStrike[] }>(`${this.baseUrl}/strikes`, {
-        params: {
-          token: this.apiKey,
-          ticker: symbol,
+      const response = await axios.get<{ data: OratsStrike[] }>(
+        `${this.baseUrl}/strikes`,
+        {
+          params: {
+            token: this.apiKey,
+            ticker: symbol,
+          },
+          timeout: 15000,
         },
-        timeout: 15000,
-      });
+      );
 
       return response.data?.data ?? [];
     } catch (error) {
@@ -75,13 +78,16 @@ export class OratsService {
     if (!this.apiKey) return null;
 
     try {
-      const response = await axios.get<{ data: any[] }>(`${this.baseUrl}/hist/ivrank`, {
-        params: {
-          token: this.apiKey,
-          ticker: symbol,
+      const response = await axios.get<{ data: any[] }>(
+        `${this.baseUrl}/hist/ivrank`,
+        {
+          params: {
+            token: this.apiKey,
+            ticker: symbol,
+          },
+          timeout: 10000,
         },
-        timeout: 10000,
-      });
+      );
 
       const latest = response.data?.data?.[0];
       return latest?.ivRank ?? null;
@@ -98,13 +104,16 @@ export class OratsService {
     if (!this.apiKey) return null;
 
     try {
-      const response = await axios.get<{ data: any[] }>(`${this.baseUrl}/hist/volatility`, {
-        params: {
-          token: this.apiKey,
-          ticker: symbol,
+      const response = await axios.get<{ data: any[] }>(
+        `${this.baseUrl}/hist/volatility`,
+        {
+          params: {
+            token: this.apiKey,
+            ticker: symbol,
+          },
+          timeout: 10000,
         },
-        timeout: 10000,
-      });
+      );
 
       return response.data?.data?.[0] ?? null;
     } catch (error) {

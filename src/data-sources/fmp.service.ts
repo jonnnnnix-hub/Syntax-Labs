@@ -1,6 +1,6 @@
-import { Injectable, Logger } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
-import axios from 'axios';
+import { Injectable, Logger } from "@nestjs/common";
+import { ConfigService } from "@nestjs/config";
+import axios from "axios";
 
 interface FmpQuote {
   symbol: string;
@@ -37,10 +37,10 @@ interface EarningsCalendar {
 export class FmpService {
   private readonly logger = new Logger(FmpService.name);
   private readonly apiKey: string;
-  private readonly baseUrl = 'https://financialmodelingprep.com/api/v3';
+  private readonly baseUrl = "https://financialmodelingprep.com/api/v3";
 
   constructor(private config: ConfigService) {
-    this.apiKey = this.config.get<string>('FMP_API_KEY') ?? '';
+    this.apiKey = this.config.get<string>("FMP_API_KEY") ?? "";
   }
 
   /**
@@ -48,15 +48,18 @@ export class FmpService {
    */
   async getQuote(symbol: string): Promise<FmpQuote | null> {
     if (!this.apiKey) {
-      this.logger.warn('FMP_API_KEY not configured');
+      this.logger.warn("FMP_API_KEY not configured");
       return null;
     }
 
     try {
-      const response = await axios.get<FmpQuote[]>(`${this.baseUrl}/quote/${symbol}`, {
-        params: { apikey: this.apiKey },
-        timeout: 10000,
-      });
+      const response = await axios.get<FmpQuote[]>(
+        `${this.baseUrl}/quote/${symbol}`,
+        {
+          params: { apikey: this.apiKey },
+          timeout: 10000,
+        },
+      );
 
       return response.data?.[0] ?? null;
     } catch (error) {
@@ -68,7 +71,10 @@ export class FmpService {
   /**
    * Get earnings calendar for upcoming earnings
    */
-  async getEarningsCalendar(fromDate?: string, toDate?: string): Promise<EarningsCalendar[]> {
+  async getEarningsCalendar(
+    fromDate?: string,
+    toDate?: string,
+  ): Promise<EarningsCalendar[]> {
     if (!this.apiKey) return [];
 
     try {
@@ -76,14 +82,17 @@ export class FmpService {
       if (fromDate) params.from = fromDate;
       if (toDate) params.to = toDate;
 
-      const response = await axios.get<EarningsCalendar[]>(`${this.baseUrl}/earning_calendar`, {
-        params,
-        timeout: 10000,
-      });
+      const response = await axios.get<EarningsCalendar[]>(
+        `${this.baseUrl}/earning_calendar`,
+        {
+          params,
+          timeout: 10000,
+        },
+      );
 
       return response.data ?? [];
     } catch (error) {
-      this.logger.error('Failed to fetch earnings calendar:', error);
+      this.logger.error("Failed to fetch earnings calendar:", error);
       return [];
     }
   }
@@ -114,14 +123,20 @@ export class FmpService {
     if (!this.apiKey) return [];
 
     try {
-      const response = await axios.get(`${this.baseUrl}/analyst-stock-recommendations/${symbol}`, {
-        params: { apikey: this.apiKey },
-        timeout: 10000,
-      });
+      const response = await axios.get(
+        `${this.baseUrl}/analyst-stock-recommendations/${symbol}`,
+        {
+          params: { apikey: this.apiKey },
+          timeout: 10000,
+        },
+      );
 
       return response.data ?? [];
     } catch (error) {
-      this.logger.error(`Failed to fetch analyst recommendations for ${symbol}:`, error);
+      this.logger.error(
+        `Failed to fetch analyst recommendations for ${symbol}:`,
+        error,
+      );
       return [];
     }
   }

@@ -1,5 +1,5 @@
-import { Injectable, NotFoundException, Logger } from '@nestjs/common';
-import { PrismaService } from '../prisma/prisma.service';
+import { Injectable, NotFoundException, Logger } from "@nestjs/common";
+import { PrismaService } from "../prisma/prisma.service";
 
 @Injectable()
 export class WatchlistService {
@@ -15,11 +15,13 @@ export class WatchlistService {
           pick: true,
         },
         orderBy: {
-          savedAt: 'desc',
+          savedAt: "desc",
         },
       });
 
-      this.logger.log(`Retrieved ${watchlistItems.length} watchlist items for user ${userId}`);
+      this.logger.log(
+        `Retrieved ${watchlistItems.length} watchlist items for user ${userId}`,
+      );
 
       return {
         items: watchlistItems.map((item) => ({
@@ -54,11 +56,11 @@ export class WatchlistService {
       });
 
       if (!item) {
-        throw new NotFoundException('Watchlist item not found');
+        throw new NotFoundException("Watchlist item not found");
       }
 
       if (item.userId !== userId) {
-        throw new NotFoundException('Watchlist item not found');
+        throw new NotFoundException("Watchlist item not found");
       }
 
       // Delete the watchlist item
@@ -66,7 +68,9 @@ export class WatchlistService {
         where: { id: watchlistItemId },
       });
 
-      this.logger.log(`User ${userId} removed watchlist item ${watchlistItemId}`);
+      this.logger.log(
+        `User ${userId} removed watchlist item ${watchlistItemId}`,
+      );
 
       return { success: true };
     } catch (error) {

@@ -2,8 +2,7 @@
 
 generator client {
     provider = "prisma-client-js"
-    binaryTargets = ["native", "linux-musl-arm64-openssl-3.0.x"]
-    output = "/home/ubuntu/flowedge_mobile_app/nodejs_space/node_modules/.prisma/client"
+    binaryTargets = ["native", "linux-musl-openssl-3.0.x"]
 }
 
 datasource db {
@@ -16,6 +15,7 @@ model user {
   email      String   @unique
   password   String
   name       String
+  role       String   @default("user")
   createdAt  DateTime @default(now()) @map("created_at")
   updatedAt  DateTime @updatedAt @map("updated_at")
 

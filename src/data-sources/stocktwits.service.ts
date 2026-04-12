@@ -1,6 +1,6 @@
-import { Injectable, Logger } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
-import axios from 'axios';
+import { Injectable, Logger } from "@nestjs/common";
+import { ConfigService } from "@nestjs/config";
+import axios from "axios";
 
 interface StockTwitsMessage {
   id: number;
@@ -11,7 +11,7 @@ interface StockTwitsMessage {
     followers: number;
   };
   symbols: Array<{ symbol: string }>;
-  sentiment?: 'bullish' | 'bearish';
+  sentiment?: "bullish" | "bearish";
 }
 
 interface StockTwitsTrending {
@@ -24,10 +24,10 @@ interface StockTwitsTrending {
 export class StockTwitsService {
   private readonly logger = new Logger(StockTwitsService.name);
   private readonly accessToken: string;
-  private readonly baseUrl = 'https://api.stocktwits.com/api/2';
+  private readonly baseUrl = "https://api.stocktwits.com/api/2";
 
   constructor(private config: ConfigService) {
-    this.accessToken = this.config.get<string>('STOCKTWITS_ACCESS_TOKEN') ?? '';
+    this.accessToken = this.config.get<string>("STOCKTWITS_ACCESS_TOKEN") ?? "";
   }
 
   /**
@@ -35,7 +35,7 @@ export class StockTwitsService {
    */
   async getMessages(symbol: string, limit = 30): Promise<StockTwitsMessage[]> {
     if (!this.accessToken) {
-      this.logger.warn('STOCKTWITS_ACCESS_TOKEN not configured');
+      this.logger.warn("STOCKTWITS_ACCESS_TOKEN not configured");
       return [];
     }
 
@@ -48,12 +48,15 @@ export class StockTwitsService {
             limit,
           },
           timeout: 10000,
-        }
+        },
       );
 
       return response.data?.messages ?? [];
     } catch (error) {
-      this.logger.error(`Failed to fetch StockTwits messages for ${symbol}:`, error);
+      this.logger.error(
+        `Failed to fetch StockTwits messages for ${symbol}:`,
+        error,
+      );
       return [];
     }
   }
@@ -65,16 +68,19 @@ export class StockTwitsService {
     if (!this.accessToken) return [];
 
     try {
-      const response = await axios.get<{ symbols: StockTwitsTrending[] }>(`${this.baseUrl}/trending/symbols.json`, {
-        params: {
-          access_token: this.accessToken,
+      const response = await axios.get<{ symbols: StockTwitsTrending[] }>(
+        `${this.baseUrl}/trending/symbols.json`,
+        {
+          params: {
+            access_token: this.accessToken,
+          },
+          timeout: 10000,
         },
-        timeout: 10000,
-      });
+      );
 
       return response.data?.symbols ?? [];
     } catch (error) {
-      this.logger.error('Failed to fetch trending symbols:', error);
+      this.logger.error("Failed to fetch trending symbols:", error);
       return [];
     }
   }
@@ -90,8 +96,8 @@ export class StockTwitsService {
     let bearishCount = 0;
 
     messages.forEach((msg) => {
-      if (msg.sentiment === 'bullish') bullishCount++;
-      if (msg.sentiment === 'bearish') bearishCount++;
+      if (msg.sentiment === "bullish") bullishCount++;
+      if (msg.sentiment === "bearish") bearishCount++;
     });
 
     const total = bullishCount + bearishCount;

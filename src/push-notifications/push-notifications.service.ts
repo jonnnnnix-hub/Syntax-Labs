@@ -1,6 +1,6 @@
-import { Injectable, Logger } from '@nestjs/common';
-import { PrismaService } from '../prisma/prisma.service';
-import { RegisterTokenDto } from './dto/register-token.dto';
+import { Injectable, Logger } from "@nestjs/common";
+import { PrismaService } from "../prisma/prisma.service";
+import { RegisterTokenDto } from "./dto/register-token.dto";
 
 @Injectable()
 export class PushNotificationsService {
@@ -13,7 +13,7 @@ export class PushNotificationsService {
   }
 
   private async initExpo() {
-    const { Expo } = await import('expo-server-sdk');
+    const { Expo } = await import("expo-server-sdk");
     this.expo = new Expo();
   }
 
@@ -37,7 +37,9 @@ export class PushNotificationsService {
         },
       });
 
-      this.logger.log(`Registered push token for user ${userId} on platform ${dto.platform}`);
+      this.logger.log(
+        `Registered push token for user ${userId} on platform ${dto.platform}`,
+      );
 
       return { success: true };
     } catch (error) {
@@ -90,7 +92,9 @@ export class PushNotificationsService {
 
       // Only send notifications for high-confidence picks (80%+)
       if (pick.aiScore < 80) {
-        this.logger.log(`Pick ${pickId} score ${pick.aiScore}% below notification threshold (80%)`);
+        this.logger.log(
+          `Pick ${pickId} score ${pick.aiScore}% below notification threshold (80%)`,
+        );
         return;
       }
 
@@ -107,20 +111,20 @@ export class PushNotificationsService {
       }
 
       // Filter for valid Expo tokens
-      const { Expo } = await import('expo-server-sdk');
+      const { Expo } = await import("expo-server-sdk");
       const validTokens = pushTokens.filter((pt) =>
-        Expo.isExpoPushToken(pt.token)
+        Expo.isExpoPushToken(pt.token),
       );
 
       if (validTokens.length === 0) {
-        this.logger.log('No valid push tokens found');
+        this.logger.log("No valid push tokens found");
         return;
       }
 
       // Create notification messages
       const messages: any[] = validTokens.map((pt) => ({
         to: pt.token,
-        sound: 'default',
+        sound: "default",
         title: `🎯 High-Confidence Setup: ${pick.ticker}`,
         body: `${pick.strategy} | Score: ${pick.aiScore}% | Success Rate: ${pick.successRate}%`,
         data: {
@@ -130,7 +134,7 @@ export class PushNotificationsService {
           aiScore: pick.aiScore,
           successRate: pick.successRate,
         },
-        priority: 'high',
+        priority: "high",
       }));
 
       // Send notifications in chunks
@@ -142,17 +146,21 @@ export class PushNotificationsService {
           const ticketChunk = await this.expo.sendPushNotificationsAsync(chunk);
           tickets.push(...ticketChunk);
         } catch (error) {
-          this.logger.error(`Error sending notification chunk: ${error.message}`);
+          this.logger.error(
+            `Error sending notification chunk: ${error.message}`,
+          );
         }
       }
 
       this.logger.log(
-        `Sent ${tickets.length} notifications for high-confidence pick ${pick.ticker} (${pick.aiScore}%)`
+        `Sent ${tickets.length} notifications for high-confidence pick ${pick.ticker} (${pick.aiScore}%)`,
       );
 
       return { success: true, notificationsSent: tickets.length };
     } catch (error) {
-      this.logger.error(`Error sending high-confidence pick notifications: ${error.message}`);
+      this.logger.error(
+        `Error sending high-confidence pick notifications: ${error.message}`,
+      );
       throw error;
     }
   }

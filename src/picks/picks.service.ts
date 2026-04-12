@@ -1,5 +1,10 @@
-import { Injectable, NotFoundException, ConflictException, Logger } from '@nestjs/common';
-import { PrismaService } from '../prisma/prisma.service';
+import {
+  Injectable,
+  NotFoundException,
+  ConflictException,
+  Logger,
+} from "@nestjs/common";
+import { PrismaService } from "../prisma/prisma.service";
 
 @Injectable()
 export class PicksService {
@@ -23,10 +28,7 @@ export class PicksService {
           successRate: { gte: minSuccessRate },
           id: { notIn: actedIds },
         },
-        orderBy: [
-          { aiScore: 'desc' },
-          { createdAt: 'desc' },
-        ],
+        orderBy: [{ aiScore: "desc" }, { createdAt: "desc" }],
       });
 
       this.logger.log(
@@ -54,7 +56,11 @@ export class PicksService {
     }
   }
 
-  async handlePickAction(userId: string, pickId: string, action: 'save' | 'skip') {
+  async handlePickAction(
+    userId: string,
+    pickId: string,
+    action: "save" | "skip",
+  ) {
     try {
       // Verify pick exists
       const pick = await this.prisma.pick.findUnique({
@@ -62,7 +68,7 @@ export class PicksService {
       });
 
       if (!pick) {
-        throw new NotFoundException('Pick not found');
+        throw new NotFoundException("Pick not found");
       }
 
       // Check if user already acted on this pick
@@ -73,7 +79,7 @@ export class PicksService {
       });
 
       if (existingAction) {
-        throw new ConflictException('You have already acted on this pick');
+        throw new ConflictException("You have already acted on this pick");
       }
 
       // Create pick action
@@ -86,7 +92,7 @@ export class PicksService {
       });
 
       // If action is 'save', also add to watchlist
-      if (action === 'save') {
+      if (action === "save") {
         await this.prisma.watchlistitem.create({
           data: {
             userId,

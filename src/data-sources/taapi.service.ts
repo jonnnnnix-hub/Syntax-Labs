@@ -1,6 +1,6 @@
-import { Injectable, Logger } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
-import axios from 'axios';
+import { Injectable, Logger } from "@nestjs/common";
+import { ConfigService } from "@nestjs/config";
+import axios from "axios";
 
 interface TaapiIndicator {
   value: number;
@@ -18,19 +18,19 @@ interface TaapiResponse {
 export class TaapiService {
   private readonly logger = new Logger(TaapiService.name);
   private readonly apiKey: string;
-  private readonly baseUrl = 'https://api.taapi.io';
+  private readonly baseUrl = "https://api.taapi.io";
 
   constructor(private config: ConfigService) {
-    this.apiKey = this.config.get<string>('TAAPI_API_KEY') ?? '';
+    this.apiKey = this.config.get<string>("TAAPI_API_KEY") ?? "";
   }
 
   /**
    * Get RSI (Relative Strength Index) for a symbol
    * RSI < 30 = oversold, RSI > 70 = overbought
    */
-  async getRSI(symbol: string, interval = '1h'): Promise<number | null> {
+  async getRSI(symbol: string, interval = "1h"): Promise<number | null> {
     if (!this.apiKey) {
-      this.logger.warn('TAAPI_API_KEY not configured');
+      this.logger.warn("TAAPI_API_KEY not configured");
       return null;
     }
 
@@ -38,7 +38,7 @@ export class TaapiService {
       const response = await axios.get<TaapiResponse>(`${this.baseUrl}/rsi`, {
         params: {
           secret: this.apiKey,
-          exchange: 'binance',
+          exchange: "binance",
           symbol: `${symbol}/USD`,
           interval,
         },
@@ -56,14 +56,17 @@ export class TaapiService {
    * Get MACD (Moving Average Convergence Divergence)
    * Positive MACD = bullish, Negative = bearish
    */
-  async getMACD(symbol: string, interval = '1h'): Promise<{ macd: number; signal: number; histogram: number } | null> {
+  async getMACD(
+    symbol: string,
+    interval = "1h",
+  ): Promise<{ macd: number; signal: number; histogram: number } | null> {
     if (!this.apiKey) return null;
 
     try {
       const response = await axios.get<any>(`${this.baseUrl}/macd`, {
         params: {
           secret: this.apiKey,
-          exchange: 'binance',
+          exchange: "binance",
           symbol: `${symbol}/USD`,
           interval,
         },
@@ -85,14 +88,17 @@ export class TaapiService {
    * Get Bollinger Bands
    * Price near lower band = oversold, near upper band = overbought
    */
-  async getBollingerBands(symbol: string, interval = '1h'): Promise<{ upper: number; middle: number; lower: number } | null> {
+  async getBollingerBands(
+    symbol: string,
+    interval = "1h",
+  ): Promise<{ upper: number; middle: number; lower: number } | null> {
     if (!this.apiKey) return null;
 
     try {
       const response = await axios.get<any>(`${this.baseUrl}/bbands`, {
         params: {
           secret: this.apiKey,
-          exchange: 'binance',
+          exchange: "binance",
           symbol: `${symbol}/USD`,
           interval,
         },
@@ -105,7 +111,10 @@ export class TaapiService {
         lower: response.data?.valueLowerBand ?? 0,
       };
     } catch (error) {
-      this.logger.error(`Failed to fetch Bollinger Bands for ${symbol}:`, error);
+      this.logger.error(
+        `Failed to fetch Bollinger Bands for ${symbol}:`,
+        error,
+      );
       return null;
     }
   }
@@ -114,14 +123,18 @@ export class TaapiService {
    * Get EMA (Exponential Moving Average)
    * Price > EMA = uptrend, Price < EMA = downtrend
    */
-  async getEMA(symbol: string, period = 20, interval = '1h'): Promise<number | null> {
+  async getEMA(
+    symbol: string,
+    period = 20,
+    interval = "1h",
+  ): Promise<number | null> {
     if (!this.apiKey) return null;
 
     try {
       const response = await axios.get<TaapiResponse>(`${this.baseUrl}/ema`, {
         params: {
           secret: this.apiKey,
-          exchange: 'binance',
+          exchange: "binance",
           symbol: `${symbol}/USD`,
           interval,
           period,

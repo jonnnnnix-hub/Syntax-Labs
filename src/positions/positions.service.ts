@@ -1,7 +1,7 @@
-import { Injectable, NotFoundException, Logger } from '@nestjs/common';
-import { PrismaService } from '../prisma/prisma.service';
-import { CreatePositionDto } from './dto/create-position.dto';
-import { UpdatePositionDto } from './dto/update-position.dto';
+import { Injectable, NotFoundException, Logger } from "@nestjs/common";
+import { PrismaService } from "../prisma/prisma.service";
+import { CreatePositionDto } from "./dto/create-position.dto";
+import { UpdatePositionDto } from "./dto/update-position.dto";
 
 @Injectable()
 export class PositionsService {
@@ -35,7 +35,7 @@ export class PositionsService {
     };
   }
 
-  async getPositions(userId: string, status?: 'active' | 'closed') {
+  async getPositions(userId: string, status?: "active" | "closed") {
     try {
       const whereClause: any = { userId };
       if (status) {
@@ -45,12 +45,12 @@ export class PositionsService {
       const positions = await this.prisma.position.findMany({
         where: whereClause,
         orderBy: {
-          createdAt: 'desc',
+          createdAt: "desc",
         },
       });
 
       this.logger.log(
-        `Retrieved ${positions.length} positions for user ${userId}${status ? ` with status ${status}` : ''}`,
+        `Retrieved ${positions.length} positions for user ${userId}${status ? ` with status ${status}` : ""}`,
       );
 
       return {
@@ -77,7 +77,7 @@ export class PositionsService {
           stopLoss: dto.stopLoss || null,
           targetPrice: dto.targetPrice || null,
           notes: dto.notes || null,
-          status: 'active',
+          status: "active",
         },
       });
 
@@ -100,7 +100,7 @@ export class PositionsService {
       });
 
       if (!position) {
-        throw new NotFoundException('Position not found');
+        throw new NotFoundException("Position not found");
       }
 
       return this.formatPosition(position);
@@ -110,7 +110,11 @@ export class PositionsService {
     }
   }
 
-  async updatePosition(userId: string, positionId: string, dto: UpdatePositionDto) {
+  async updatePosition(
+    userId: string,
+    positionId: string,
+    dto: UpdatePositionDto,
+  ) {
     try {
       // Verify position exists and belongs to user
       const existingPosition = await this.prisma.position.findFirst({
@@ -121,7 +125,7 @@ export class PositionsService {
       });
 
       if (!existingPosition) {
-        throw new NotFoundException('Position not found');
+        throw new NotFoundException("Position not found");
       }
 
       const updateData: any = {};
@@ -152,8 +156,10 @@ export class PositionsService {
       }
 
       // Calculate P&L if status is being changed to closed and exitPrice is provided
-      if (dto.status === 'closed' && dto.exitPrice !== undefined) {
-        updateData.pnl = (dto.exitPrice - existingPosition.entryPrice) * existingPosition.quantity;
+      if (dto.status === "closed" && dto.exitPrice !== undefined) {
+        updateData.pnl =
+          (dto.exitPrice - existingPosition.entryPrice) *
+          existingPosition.quantity;
         updateData.closedAt = new Date();
       }
 
@@ -182,7 +188,7 @@ export class PositionsService {
       });
 
       if (!position) {
-        throw new NotFoundException('Position not found');
+        throw new NotFoundException("Position not found");
       }
 
       await this.prisma.position.delete({

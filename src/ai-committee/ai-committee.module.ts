@@ -1,5 +1,5 @@
-import { Module } from '@nestjs/common';
-import { AICommitteeService } from './ai-committee.service';
+import { Module } from "@nestjs/common";
+import { AICommitteeService } from "./ai-committee.service";
 
 @Module({
   providers: [AICommitteeService],
