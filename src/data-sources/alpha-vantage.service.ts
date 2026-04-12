@@ -35,7 +35,9 @@ export class AlphaVantageService {
 
       return response.data;
     } catch (error) {
-      this.logger.error("Failed to fetch news sentiment:", error);
+      this.logger.error(
+        `Failed to fetch news sentiment: ${(error as Error).message}`,
+      );
       return null;
     }
   }
@@ -61,7 +63,9 @@ export class AlphaVantageService {
 
       return response.data;
     } catch (error) {
-      this.logger.error(`Failed to fetch SMA for ${symbol}:`, error);
+      this.logger.error(
+        `Failed to fetch SMA for ${symbol}: ${(error as Error).message}`,
+      );
       return null;
     }
   }
@@ -79,7 +83,9 @@ export class AlphaVantageService {
 
       return response.data;
     } catch (error) {
-      this.logger.error("Failed to fetch top gainers/losers:", error);
+      this.logger.error(
+        `Failed to fetch top gainers/losers: ${(error as Error).message}`,
+      );
       return null;
     }
   }

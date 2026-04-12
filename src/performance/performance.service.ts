@@ -90,17 +90,17 @@ export class PerformanceService {
             Array<{ date: string; cumulative_pnl: number }>
           >`
           SELECT
-            DATE("closed_at")::text as date,
-            SUM(pnl) OVER (ORDER BY DATE("closed_at")) as cumulative_pnl
+            date::text as date,
+            SUM(daily_pnl) OVER (ORDER BY date) as cumulative_pnl
           FROM (
-            SELECT "closed_at", SUM(pnl) as pnl
+            SELECT DATE("closed_at") as date, SUM(pnl) as daily_pnl
             FROM "position"
             WHERE "user_id" = ${userId}::uuid
               AND status = 'closed'
               AND pnl IS NOT NULL
               AND "closed_at" IS NOT NULL
               AND (${!useDate}::boolean OR "closed_at" >= ${dateFilter})
-            GROUP BY DATE("closed_at"), "closed_at"
+            GROUP BY DATE("closed_at")
           ) daily
           ORDER BY date
         `,

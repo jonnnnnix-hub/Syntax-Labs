@@ -8,6 +8,9 @@ import { CsrfMiddleware } from "./csrf/csrf.middleware";
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
 
+  // Enable graceful shutdown hooks
+  app.enableShutdownHooks();
+
   // Security headers
   app.use(helmet());
 

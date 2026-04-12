@@ -1,4 +1,4 @@
-import { Injectable, Logger } from "@nestjs/common";
+import { Injectable, Logger, ConflictException } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { PrismaService } from "../prisma/prisma.service";
 import { TaapiService } from "../data-sources/taapi.service";
@@ -36,6 +36,7 @@ export interface ScannerResult {
 export class ScannerService {
   private readonly logger = new Logger(ScannerService.name);
   private readonly abacusApiKey: string;
+  private scanInProgress = false;
 
   // S&P 500 + high-volume tech/growth stocks
   private readonly SCAN_UNIVERSE = [
@@ -132,35 +133,44 @@ export class ScannerService {
    * Main scanner - runs through universe and finds setups
    */
   async scanMarket(): Promise<ScannerResult[]> {
-    this.logger.log("Starting market scan...");
-
-    const results: ScannerResult[] = [];
-
-    // Get macro context first (affects all stocks)
-    const macroData = await this.getMacroContext();
-
-    // Scan each symbol in parallel (with rate limiting)
-    const batchSize = 5;
-    for (let i = 0; i < this.SCAN_UNIVERSE.length; i += batchSize) {
-      const batch = this.SCAN_UNIVERSE.slice(i, i + batchSize);
-      const batchResults = await Promise.all(
-        batch.map((symbol) => this.analyzeSymbol(symbol, macroData)),
-      );
-
-      results.push(...batchResults.filter((r) => r !== null));
-
-      // Rate limiting: wait 1 second between batches
-      if (i + batchSize < this.SCAN_UNIVERSE.length) {
-        await new Promise((resolve) => setTimeout(resolve, 1000));
-      }
+    if (this.scanInProgress) {
+      throw new ConflictException("Scan already in progress");
     }
 
-    // Sort by AI score descending
-    results.sort((a, b) => b.aiScore - a.aiScore);
+    this.scanInProgress = true;
+    try {
+      this.logger.log("Starting market scan...");
 
-    this.logger.log(`Scan complete. Found ${results.length} setups.`);
+      const results: ScannerResult[] = [];
 
-    return results;
+      // Get macro context first (affects all stocks)
+      const macroData = await this.getMacroContext();
+
+      // Scan each symbol in parallel (with rate limiting)
+      const batchSize = 5;
+      for (let i = 0; i < this.SCAN_UNIVERSE.length; i += batchSize) {
+        const batch = this.SCAN_UNIVERSE.slice(i, i + batchSize);
+        const batchResults = await Promise.all(
+          batch.map((symbol) => this.analyzeSymbol(symbol, macroData)),
+        );
+
+        results.push(...batchResults.filter((r) => r !== null));
+
+        // Rate limiting: wait 1 second between batches
+        if (i + batchSize < this.SCAN_UNIVERSE.length) {
+          await new Promise((resolve) => setTimeout(resolve, 1000));
+        }
+      }
+
+      // Sort by AI score descending
+      results.sort((a, b) => b.aiScore - a.aiScore);
+
+      this.logger.log(`Scan complete. Found ${results.length} setups.`);
+
+      return results;
+    } finally {
+      this.scanInProgress = false;
+    }
   }
 
   /**
@@ -236,18 +246,30 @@ export class ScannerService {
    * Get macro economic context
    */
   private async getMacroContext(): Promise<any> {
-    const [fedFunds, vix, treasuryYield] = await Promise.all([
-      this.fred.getFedFundsRate(),
-      this.fred.getVIX(),
-      this.fred.getTreasuryYield(),
-    ]);
+    try {
+      const [fedFunds, vix, treasuryYield] = await Promise.all([
+        this.fred.getFedFundsRate(),
+        this.fred.getVIX(),
+        this.fred.getTreasuryYield(),
+      ]);
 
-    return {
-      fedFundsRate: fedFunds,
-      vix,
-      treasuryYield,
-      marketRegime: vix && vix > 25 ? "high_volatility" : "normal",
-    };
+      return {
+        fedFundsRate: fedFunds,
+        vix,
+        treasuryYield,
+        marketRegime: vix !== null && vix > 25 ? "high_volatility" : "normal",
+      };
+    } catch (error) {
+      this.logger.error(
+        `Failed to get macro context: ${(error as Error).message}`,
+      );
+      return {
+        fedFundsRate: null,
+        vix: null,
+        treasuryYield: null,
+        marketRegime: "normal",
+      };
+    }
   }
 
   /**
@@ -463,6 +485,12 @@ export class ScannerService {
    */
   async savePicksToDatabase(results: ScannerResult[]): Promise<void> {
     this.logger.log(`Saving ${results.length} picks to database...`);
+
+    // Deactivate old picks before saving new ones
+    await this.prisma.pick.updateMany({
+      where: { isActive: true },
+      data: { isActive: false },
+    });
 
     const picks = results.map((result) => {
       const currentPrice = result.signals.technical.price ?? 100;

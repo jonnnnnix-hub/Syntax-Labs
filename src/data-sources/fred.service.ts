@@ -43,7 +43,9 @@ export class FredService {
       const latest = response.data?.observations?.[0];
       return latest?.value ? parseFloat(latest.value) : null;
     } catch (error) {
-      this.logger.error(`Failed to fetch FRED series ${seriesId}:`, error);
+      this.logger.error(
+        `Failed to fetch FRED series ${seriesId}: ${(error as Error).message}`,
+      );
       return null;
     }
   }

@@ -2,12 +2,7 @@ import { Controller, Post, Body, UseGuards } from "@nestjs/common";
 import { AnalyticsService, TrackEventDto } from "./analytics.service";
 import { ApiTags, ApiOperation, ApiBearerAuth } from "@nestjs/swagger";
 import { JwtAuthGuard } from "../auth/jwt-auth.guard";
-
-function CurrentUser() {
-  return (target: any, propertyKey: string, parameterIndex: number) => {
-    // Decorator implementation - extracts user from request
-  };
-}
+import { GetUser } from "../auth/get-user.decorator";
 
 @ApiTags("Analytics")
 @Controller("analytics")
@@ -18,8 +13,11 @@ export class AnalyticsController {
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
   @ApiOperation({ summary: "Track an analytics event" })
-  async trackEvent(@Body() dto: Omit<TrackEventDto, "userId">) {
-    await this.analyticsService.trackEvent(dto);
+  async trackEvent(
+    @GetUser() user: any,
+    @Body() dto: Omit<TrackEventDto, "userId">,
+  ) {
+    await this.analyticsService.trackEvent({ ...dto, userId: user.id });
     return { success: true };
   }
 }

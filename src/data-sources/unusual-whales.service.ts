@@ -61,7 +61,9 @@ export class UnusualWhalesService {
 
       return response.data ?? [];
     } catch (error) {
-      this.logger.error("Failed to fetch options flow:", error);
+      this.logger.error(
+        `Failed to fetch options flow: ${(error as Error).message}`,
+      );
       return [];
     }
   }
@@ -89,7 +91,9 @@ export class UnusualWhalesService {
 
       return response.data ?? [];
     } catch (error) {
-      this.logger.error("Failed to fetch dark pool prints:", error);
+      this.logger.error(
+        `Failed to fetch dark pool prints: ${(error as Error).message}`,
+      );
       return [];
     }
   }
@@ -113,7 +117,9 @@ export class UnusualWhalesService {
 
       return response.data ?? [];
     } catch (error) {
-      this.logger.error(`Failed to fetch insider trades for ${symbol}:`, error);
+      this.logger.error(
+        `Failed to fetch insider trades for ${symbol}: ${(error as Error).message}`,
+      );
       return [];
     }
   }

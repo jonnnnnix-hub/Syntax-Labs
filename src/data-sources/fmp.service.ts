@@ -60,7 +60,9 @@ export class FmpService {
 
       return response.data?.[0] ?? null;
     } catch (error) {
-      this.logger.error(`Failed to fetch quote for ${symbol}:`, error);
+      this.logger.error(
+        `Failed to fetch quote for ${symbol}: ${(error as Error).message}`,
+      );
       return null;
     }
   }
@@ -83,7 +85,9 @@ export class FmpService {
 
       return response.data ?? [];
     } catch (error) {
-      this.logger.error("Failed to fetch earnings calendar:", error);
+      this.logger.error(
+        `Failed to fetch earnings calendar: ${(error as Error).message}`,
+      );
       return [];
     }
   }
@@ -98,7 +102,9 @@ export class FmpService {
 
       return response.data?.[0] ?? null;
     } catch (error) {
-      this.logger.error(`Failed to fetch profile for ${symbol}:`, error);
+      this.logger.error(
+        `Failed to fetch profile for ${symbol}: ${(error as Error).message}`,
+      );
       return null;
     }
   }
@@ -117,8 +123,7 @@ export class FmpService {
       return response.data ?? [];
     } catch (error) {
       this.logger.error(
-        `Failed to fetch analyst recommendations for ${symbol}:`,
-        error,
+        `Failed to fetch analyst recommendations for ${symbol}: ${(error as Error).message}`,
       );
       return [];
     }

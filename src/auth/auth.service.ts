@@ -49,7 +49,7 @@ export class AuthService {
         },
       });
 
-      this.logger.log(`User registered: ${user.email}`);
+      this.logger.log(`User registered: ${user.id}`);
 
       const accessToken = this.jwt.sign({ sub: user.id, email: user.email });
       const refreshToken = await this.generateRefreshToken(user.id);
@@ -84,7 +84,7 @@ export class AuthService {
         throw new UnauthorizedException("Invalid credentials");
       }
 
-      this.logger.log(`User logged in: ${user.email}`);
+      this.logger.log(`User logged in: ${user.id}`);
 
       const accessToken = this.jwt.sign({ sub: user.id, email: user.email });
       const refreshToken = await this.generateRefreshToken(user.id);
@@ -156,6 +156,7 @@ export class AuthService {
         id: true,
         email: true,
         name: true,
+        role: true,
       },
     });
 

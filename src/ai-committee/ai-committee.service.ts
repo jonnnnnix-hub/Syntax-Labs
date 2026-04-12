@@ -155,6 +155,27 @@ export class AICommitteeService {
       (sum, v) => sum + v.confidence,
       0,
     );
+
+    // Guard against divide-by-zero when all confidence values are 0
+    if (totalConfidence === 0) {
+      const simpleAvg = (field: keyof ModelVote) =>
+        consensusVotes.reduce((sum, v) => sum + (v[field] as number), 0) /
+        consensusVotes.length;
+
+      return {
+        consensusStrategy,
+        consensusConfidence: 0,
+        aiScore: 0,
+        entryPrice: parseFloat(simpleAvg("entryPrice").toFixed(2)),
+        targetPrice: parseFloat(simpleAvg("targetPrice").toFixed(2)),
+        stopLoss: parseFloat(simpleAvg("stopLoss").toFixed(2)),
+        successRate: Math.round(simpleAvg("successRate")),
+        votes,
+        agreement: Math.round(agreement),
+        reasoning: "No consensus — all models reported zero confidence.",
+      };
+    }
+
     const avgConfidence = totalConfidence / consensusVotes.length;
 
     const avgEntry =
