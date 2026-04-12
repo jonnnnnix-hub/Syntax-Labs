@@ -155,11 +155,19 @@ export class PositionsService {
         updateData.checkTarget = dto.checkTarget;
       }
 
-      // Calculate P&L if status is being changed to closed and exitPrice is provided
-      if (dto.status === "closed" && dto.exitPrice !== undefined) {
-        updateData.pnl =
-          (dto.exitPrice - existingPosition.entryPrice) *
-          existingPosition.quantity;
+      // Require exitPrice when closing a position
+      if (dto.status === "closed") {
+        if (dto.exitPrice === undefined) {
+          throw new NotFoundException(
+            "exitPrice is required when closing a position",
+          );
+        }
+        updateData.pnl = parseFloat(
+          (
+            (dto.exitPrice - existingPosition.entryPrice) *
+            existingPosition.quantity
+          ).toFixed(2),
+        );
         updateData.closedAt = new Date();
       }
 
@@ -189,6 +197,12 @@ export class PositionsService {
 
       if (!position) {
         throw new NotFoundException("Position not found");
+      }
+
+      if (position.status === "active") {
+        throw new NotFoundException(
+          "Cannot delete an active position. Close it first.",
+        );
       }
 
       await this.prisma.position.delete({

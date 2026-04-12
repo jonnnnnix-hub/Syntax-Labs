@@ -36,6 +36,7 @@ export interface ScannerResult {
 export class ScannerService {
   private readonly logger = new Logger(ScannerService.name);
   private readonly abacusApiKey: string;
+  private scanLock = false;
 
   // S&P 500 + high-volume tech/growth stocks
   private readonly SCAN_UNIVERSE = [
@@ -132,6 +133,20 @@ export class ScannerService {
    * Main scanner - runs through universe and finds setups
    */
   async scanMarket(): Promise<ScannerResult[]> {
+    if (this.scanLock) {
+      this.logger.warn("Scan already in progress, skipping");
+      return [];
+    }
+
+    this.scanLock = true;
+    try {
+      return await this.runScan();
+    } finally {
+      this.scanLock = false;
+    }
+  }
+
+  private async runScan(): Promise<ScannerResult[]> {
     this.logger.log("Starting market scan...");
 
     const results: ScannerResult[] = [];
@@ -183,8 +198,21 @@ export class ScannerService {
           this.finnhub.getNews(symbol),
         ]);
 
-      // Skip if no quote data
+      // Skip if insufficient data (need at least quote + one other signal)
       if (!quote) return null;
+      const availableSignals = [
+        rsi,
+        macd,
+        ivRank,
+        optionsFlow,
+        sentiment,
+      ].filter((s) => s != null).length;
+      if (availableSignals < 2) {
+        this.logger.warn(
+          `Insufficient data for ${symbol}: only ${availableSignals} signals available`,
+        );
+        return null;
+      }
 
       // Calculate sentiment score
       const sentimentScore = this.stocktwits.calculateSentiment(
@@ -236,11 +264,17 @@ export class ScannerService {
    * Get macro economic context
    */
   private async getMacroContext(): Promise<any> {
-    const [fedFunds, vix, treasuryYield] = await Promise.all([
+    const results = await Promise.allSettled([
       this.fred.getFedFundsRate(),
       this.fred.getVIX(),
       this.fred.getTreasuryYield(),
     ]);
+
+    const fedFunds =
+      results[0].status === "fulfilled" ? results[0].value : null;
+    const vix = results[1].status === "fulfilled" ? results[1].value : null;
+    const treasuryYield =
+      results[2].status === "fulfilled" ? results[2].value : null;
 
     return {
       fedFundsRate: fedFunds,

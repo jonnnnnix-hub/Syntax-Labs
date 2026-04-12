@@ -26,7 +26,7 @@ export class AdminController {
   @ApiOperation({ summary: "Get admin dashboard overview" })
   @ApiQuery({ name: "days", required: false, type: Number })
   async getOverview(@Query("days") days: string = "7") {
-    const daysNum = parseInt(days) || 7;
+    const daysNum = Math.min(Math.max(parseInt(days) || 7, 1), 365);
     const since = new Date();
     since.setDate(since.getDate() - daysNum);
 
@@ -61,7 +61,7 @@ export class AdminController {
   @ApiOperation({ summary: "Get AI scanner performance stats" })
   @ApiQuery({ name: "days", required: false, type: Number })
   async getScannerStats(@Query("days") days: string = "7") {
-    const daysNum = parseInt(days) || 7;
+    const daysNum = Math.min(Math.max(parseInt(days) || 7, 1), 365);
     const since = new Date();
     since.setDate(since.getDate() - daysNum);
 
@@ -75,18 +75,18 @@ export class AdminController {
         this.prisma.$queryRaw<
           Array<{ strategy: string; count: bigint; avgScore: number }>
         >`
-        SELECT strategy, COUNT(*) as count, AVG("aiScore") as "avgScore"
-        FROM "pick"
-        WHERE "createdAt" >= ${since}
+        SELECT strategy, COUNT(*) as count, AVG(ai_score) as "avgScore"
+        FROM pick
+        WHERE created_at >= ${since}
         GROUP BY strategy
       `,
         this.prisma.$queryRaw<
           Array<{ date: Date; count: bigint; avgScore: number }>
         >`
-        SELECT DATE("createdAt") as date, COUNT(*) as count, AVG("aiScore") as "avgScore"
-        FROM "pick"
-        WHERE "createdAt" >= ${since}
-        GROUP BY DATE("createdAt")
+        SELECT DATE(created_at) as date, COUNT(*) as count, AVG(ai_score) as "avgScore"
+        FROM pick
+        WHERE created_at >= ${since}
+        GROUP BY DATE(created_at)
         ORDER BY date ASC
       `,
       ]);
@@ -111,7 +111,7 @@ export class AdminController {
   @ApiOperation({ summary: "Get user activity timeline" })
   @ApiQuery({ name: "days", required: false, type: Number })
   async getUserActivity(@Query("days") days: string = "7") {
-    const daysNum = parseInt(days) || 7;
+    const daysNum = Math.min(Math.max(parseInt(days) || 7, 1), 365);
     const since = new Date();
     since.setDate(since.getDate() - daysNum);
 
@@ -124,10 +124,10 @@ export class AdminController {
     const activeUsers = await this.prisma.$queryRaw<
       Array<{ userId: string; tradeCount: bigint }>
     >`
-      SELECT "userId", COUNT(*) as "tradeCount"
-      FROM "position"
-      WHERE "createdAt" >= ${since}
-      GROUP BY "userId"
+      SELECT user_id as "userId", COUNT(*) as "tradeCount"
+      FROM position
+      WHERE created_at >= ${since}
+      GROUP BY user_id
       ORDER BY "tradeCount" DESC
       LIMIT 10
     `;
@@ -146,9 +146,9 @@ export class AdminController {
       this.prisma.user.count(),
       this.prisma.user.count({ where: { createdAt: { gte: since } } }),
       this.prisma.$queryRaw<Array<{ count: bigint }>>`
-        SELECT COUNT(DISTINCT "userId") as count
-        FROM "position"
-        WHERE "createdAt" >= ${since}
+        SELECT COUNT(DISTINCT user_id) as count
+        FROM position
+        WHERE created_at >= ${since}
       `,
     ]);
 

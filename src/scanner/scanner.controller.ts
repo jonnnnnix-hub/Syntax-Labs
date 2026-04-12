@@ -2,10 +2,15 @@ import { Controller, Post, Get, UseGuards, Logger } from "@nestjs/common";
 import { ApiTags, ApiOperation, ApiBearerAuth } from "@nestjs/swagger";
 import { ScannerService } from "./scanner.service";
 import { JwtAuthGuard } from "../auth/jwt-auth.guard";
+import { RolesGuard } from "../auth/roles.guard";
+import { Roles } from "../auth/roles.decorator";
 import { PushNotificationsService } from "../push-notifications/push-notifications.service";
 
 @ApiTags("Scanner")
 @Controller("scanner")
+@UseGuards(JwtAuthGuard, RolesGuard)
+@Roles("admin")
+@ApiBearerAuth()
 export class ScannerController {
   private readonly logger = new Logger(ScannerController.name);
 
@@ -19,8 +24,6 @@ export class ScannerController {
    * In production, this would be called by a cron job
    */
   @Post("run")
-  @UseGuards(JwtAuthGuard)
-  @ApiBearerAuth()
   @ApiOperation({
     summary: "Run market scanner",
     description:
@@ -71,8 +74,6 @@ export class ScannerController {
    * Get scanner status (last run time, config, etc.)
    */
   @Get("status")
-  @UseGuards(JwtAuthGuard)
-  @ApiBearerAuth()
   @ApiOperation({ summary: "Get scanner status" })
   async getStatus() {
     return {

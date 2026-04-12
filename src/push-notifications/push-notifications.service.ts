@@ -98,11 +98,22 @@ export class PushNotificationsService {
         return;
       }
 
-      // Get all push tokens
+      // Get all push tokens with user preferences
       const pushTokens = await this.prisma.pushtoken.findMany({
         include: {
-          user: true,
+          user: {
+            include: {
+              preferences: true,
+            },
+          },
         },
+      });
+
+      // Filter out users who have disabled push notifications or new picks notifications
+      const enabledTokens = pushTokens.filter((pt) => {
+        const prefs = pt.user.preferences;
+        if (!prefs) return true; // Default to sending if no preferences set
+        return prefs.pushEnabled && prefs.newPicksNotify;
       });
 
       // Ensure expo is initialized
@@ -112,7 +123,7 @@ export class PushNotificationsService {
 
       // Filter for valid Expo tokens
       const { Expo } = await import("expo-server-sdk");
-      const validTokens = pushTokens.filter((pt) =>
+      const validTokens = enabledTokens.filter((pt) =>
         Expo.isExpoPushToken(pt.token),
       );
 
