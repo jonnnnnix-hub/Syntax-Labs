@@ -9,6 +9,7 @@ import { Throttle } from "@nestjs/throttler";
 import { AuthService } from "./auth.service";
 import { SignupDto } from "./dto/signup.dto";
 import { LoginDto } from "./dto/login.dto";
+import { RefreshTokenDto } from "./dto/refresh-token.dto";
 import { JwtAuthGuard } from "./jwt-auth.guard";
 import { GetUser } from "./get-user.decorator";
 
@@ -18,7 +19,7 @@ export class AuthController {
   constructor(private authService: AuthService) {}
 
   @Post("signup")
-  @Throttle({ default: { ttl: 60000, limit: 5 } })
+  @Throttle({ default: { limit: 3, ttl: 60000 } })
   @ApiOperation({ summary: "Register a new user" })
   @ApiResponse({ status: 201, description: "User successfully registered" })
   @ApiResponse({ status: 409, description: "Email already registered" })
@@ -27,12 +28,30 @@ export class AuthController {
   }
 
   @Post("auth/login")
-  @Throttle({ default: { ttl: 60000, limit: 5 } })
+  @Throttle({ default: { limit: 5, ttl: 60000 } })
   @ApiOperation({ summary: "Login user" })
   @ApiResponse({ status: 200, description: "User successfully logged in" })
   @ApiResponse({ status: 401, description: "Invalid credentials" })
   async login(@Body() dto: LoginDto) {
     return this.authService.login(dto);
+  }
+
+  @Post("auth/refresh")
+  @Throttle({ default: { limit: 10, ttl: 60000 } })
+  @ApiOperation({ summary: "Refresh access token" })
+  @ApiResponse({ status: 200, description: "Token refreshed successfully" })
+  @ApiResponse({ status: 401, description: "Invalid or expired refresh token" })
+  async refresh(@Body() dto: RefreshTokenDto) {
+    return this.authService.refreshAccessToken(dto.refreshToken);
+  }
+
+  @Post("auth/logout")
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: "Logout and revoke refresh tokens" })
+  @ApiResponse({ status: 200, description: "Logged out successfully" })
+  async logout(@GetUser() user: any, @Body() dto: RefreshTokenDto) {
+    return this.authService.logout(user.id, dto.refreshToken);
   }
 
   @Get("auth/me")

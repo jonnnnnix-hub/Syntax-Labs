@@ -1,4 +1,4 @@
-import { Injectable, Logger } from "@nestjs/common";
+import { Injectable, Logger, ConflictException } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { PrismaService } from "../prisma/prisma.service";
 import { TaapiService } from "../data-sources/taapi.service";
@@ -134,8 +134,7 @@ export class ScannerService {
    */
   async scanMarket(): Promise<ScannerResult[]> {
     if (this.scanLock) {
-      this.logger.warn("Scan already in progress, skipping");
-      return [];
+      throw new ConflictException("Scan already in progress");
     }
 
     this.scanLock = true;
@@ -497,6 +496,12 @@ export class ScannerService {
    */
   async savePicksToDatabase(results: ScannerResult[]): Promise<void> {
     this.logger.log(`Saving ${results.length} picks to database...`);
+
+    // Deactivate old picks before saving new ones
+    await this.prisma.pick.updateMany({
+      where: { isActive: true },
+      data: { isActive: false },
+    });
 
     const picks = results.map((result) => {
       const currentPrice = result.signals.technical.price ?? 100;

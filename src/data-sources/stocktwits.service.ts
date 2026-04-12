@@ -1,6 +1,6 @@
 import { Injectable, Logger } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
-import axios from "axios";
+import axios, { AxiosInstance } from "axios";
 
 interface StockTwitsMessage {
   id: number;
@@ -24,15 +24,16 @@ interface StockTwitsTrending {
 export class StockTwitsService {
   private readonly logger = new Logger(StockTwitsService.name);
   private readonly accessToken: string;
-  private readonly baseUrl = "https://api.stocktwits.com/api/2";
+  private readonly client: AxiosInstance;
 
   constructor(private config: ConfigService) {
     this.accessToken = this.config.get<string>("STOCKTWITS_ACCESS_TOKEN") ?? "";
+    this.client = axios.create({
+      baseURL: "https://api.stocktwits.com/api/2",
+      timeout: 10000,
+    });
   }
 
-  /**
-   * Get messages (tweets) for a symbol
-   */
   async getMessages(symbol: string, limit = 30): Promise<StockTwitsMessage[]> {
     if (!this.accessToken) {
       this.logger.warn("STOCKTWITS_ACCESS_TOKEN not configured");
@@ -40,55 +41,40 @@ export class StockTwitsService {
     }
 
     try {
-      const response = await axios.get<{ messages: StockTwitsMessage[] }>(
-        `${this.baseUrl}/streams/symbol/${symbol}.json`,
-        {
-          params: {
-            access_token: this.accessToken,
-            limit,
-          },
-          timeout: 10000,
-        },
-      );
+      const response = await this.client.get<{
+        messages: StockTwitsMessage[];
+      }>(`/streams/symbol/${symbol}.json`, {
+        params: { access_token: this.accessToken, limit },
+      });
 
       return response.data?.messages ?? [];
     } catch (error) {
       this.logger.error(
-        `Failed to fetch StockTwits messages for ${symbol}:`,
-        error,
+        `Failed to fetch StockTwits messages for ${symbol}: ${(error as Error).message}`,
       );
       return [];
     }
   }
 
-  /**
-   * Get trending stocks
-   */
   async getTrending(): Promise<StockTwitsTrending[]> {
     if (!this.accessToken) return [];
 
     try {
-      const response = await axios.get<{ symbols: StockTwitsTrending[] }>(
-        `${this.baseUrl}/trending/symbols.json`,
-        {
-          params: {
-            access_token: this.accessToken,
-          },
-          timeout: 10000,
-        },
-      );
+      const response = await this.client.get<{
+        symbols: StockTwitsTrending[];
+      }>("/trending/symbols.json", {
+        params: { access_token: this.accessToken },
+      });
 
       return response.data?.symbols ?? [];
     } catch (error) {
-      this.logger.error("Failed to fetch trending symbols:", error);
+      this.logger.error(
+        `Failed to fetch trending symbols: ${(error as Error).message}`,
+      );
       return [];
     }
   }
 
-  /**
-   * Calculate sentiment score from messages
-   * Returns value between -1 (bearish) and 1 (bullish)
-   */
   calculateSentiment(messages: StockTwitsMessage[]): number {
     if (!messages || messages.length === 0) return 0;
 

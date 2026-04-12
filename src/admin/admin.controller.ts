@@ -30,26 +30,19 @@ export class AdminController {
     const since = new Date();
     since.setDate(since.getDate() - daysNum);
 
-    const [
-      userStats,
-      pickStats,
-      positionStats,
-      engagement,
-      eventStats,
-      platformStats,
-    ] = await Promise.all([
-      this.getUserStats(since),
-      this.getPickStats(since),
-      this.getPositionStats(since),
-      this.analyticsService.getUserEngagement(daysNum),
-      this.analyticsService.getEventStats(daysNum),
-      this.analyticsService.getPlatformBreakdown(daysNum),
-    ]);
+    // Consolidate user/pick/position stats into a single CTE query
+    const [coreStats, engagement, eventStats, platformStats] =
+      await Promise.all([
+        this.getCoreStats(since),
+        this.analyticsService.getUserEngagement(daysNum),
+        this.analyticsService.getEventStats(daysNum),
+        this.analyticsService.getPlatformBreakdown(daysNum),
+      ]);
 
     return {
-      users: userStats,
-      picks: pickStats,
-      positions: positionStats,
+      users: coreStats.users,
+      picks: coreStats.picks,
+      positions: coreStats.positions,
       engagement,
       events: eventStats,
       platforms: platformStats,
@@ -75,18 +68,18 @@ export class AdminController {
         this.prisma.$queryRaw<
           Array<{ strategy: string; count: bigint; avgScore: number }>
         >`
-        SELECT strategy, COUNT(*) as count, AVG(ai_score) as "avgScore"
-        FROM pick
-        WHERE created_at >= ${since}
+        SELECT strategy, COUNT(*) as count, AVG("ai_score") as "avgScore"
+        FROM "pick"
+        WHERE "created_at" >= ${since}
         GROUP BY strategy
       `,
         this.prisma.$queryRaw<
           Array<{ date: Date; count: bigint; avgScore: number }>
         >`
-        SELECT DATE(created_at) as date, COUNT(*) as count, AVG(ai_score) as "avgScore"
-        FROM pick
-        WHERE created_at >= ${since}
-        GROUP BY DATE(created_at)
+        SELECT DATE("created_at") as date, COUNT(*) as count, AVG("ai_score") as "avgScore"
+        FROM "pick"
+        WHERE "created_at" >= ${since}
+        GROUP BY DATE("created_at")
         ORDER BY date ASC
       `,
       ]);
@@ -97,12 +90,12 @@ export class AdminController {
       strategyBreakdown: strategyBreakdown.map((s) => ({
         strategy: s.strategy,
         count: Number(s.count),
-        avgScore: s.avgScore.toFixed(1),
+        avgScore: Number(s.avgScore).toFixed(1),
       })),
       dailyPicks: dailyPicks.map((d) => ({
         date: d.date,
         count: Number(d.count),
-        avgScore: d.avgScore.toFixed(1),
+        avgScore: Number(d.avgScore).toFixed(1),
       })),
     };
   }
@@ -124,10 +117,10 @@ export class AdminController {
     const activeUsers = await this.prisma.$queryRaw<
       Array<{ userId: string; tradeCount: bigint }>
     >`
-      SELECT user_id as "userId", COUNT(*) as "tradeCount"
-      FROM position
-      WHERE created_at >= ${since}
-      GROUP BY user_id
+      SELECT "user_id" as "userId", COUNT(*) as "tradeCount"
+      FROM "position"
+      WHERE "created_at" >= ${since}
+      GROUP BY "user_id"
       ORDER BY "tradeCount" DESC
       LIMIT 10
     `;
@@ -141,64 +134,85 @@ export class AdminController {
     };
   }
 
-  private async getUserStats(since: Date) {
-    const [total, newUsers, activeUsersResult] = await Promise.all([
-      this.prisma.user.count(),
-      this.prisma.user.count({ where: { createdAt: { gte: since } } }),
-      this.prisma.$queryRaw<Array<{ count: bigint }>>`
-        SELECT COUNT(DISTINCT user_id) as count
-        FROM position
-        WHERE created_at >= ${since}
-      `,
-    ]);
+  private async getCoreStats(since: Date) {
+    const result = await this.prisma.$queryRaw<
+      Array<{
+        total_users: bigint;
+        new_users: bigint;
+        active_users: bigint;
+        total_picks: bigint;
+        high_confidence_picks: bigint;
+        avg_ai_score: number | null;
+        closed_positions: bigint;
+        winning_positions: bigint;
+        total_pnl: number | null;
+      }>
+    >`
+      WITH user_stats AS (
+        SELECT
+          COUNT(*) as total_users,
+          COUNT(*) FILTER (WHERE "created_at" >= ${since}) as new_users
+        FROM "user"
+      ),
+      active_users AS (
+        SELECT COUNT(DISTINCT "user_id") as active_users
+        FROM "position"
+        WHERE "created_at" >= ${since}
+      ),
+      pick_stats AS (
+        SELECT
+          COUNT(*) as total_picks,
+          COUNT(*) FILTER (WHERE "ai_score" >= 80) as high_confidence_picks,
+          AVG("ai_score") as avg_ai_score
+        FROM "pick"
+        WHERE "created_at" >= ${since}
+      ),
+      position_stats AS (
+        SELECT
+          COUNT(*) as closed_positions,
+          COUNT(*) FILTER (WHERE pnl > 0) as winning_positions,
+          COALESCE(SUM(pnl), 0) as total_pnl
+        FROM "position"
+        WHERE status = 'closed'
+          AND "created_at" >= ${since}
+      )
+      SELECT *
+      FROM user_stats, active_users, pick_stats, position_stats
+    `;
+
+    const row = result[0];
+    const totalUsers = Number(row?.total_users ?? 0);
+    const newUsers = Number(row?.new_users ?? 0);
+    const activeUsers = Number(row?.active_users ?? 0);
+    const totalPicks = Number(row?.total_picks ?? 0);
+    const highConfidencePicks = Number(row?.high_confidence_picks ?? 0);
+    const avgAiScore = row?.avg_ai_score;
+    const closedPositions = Number(row?.closed_positions ?? 0);
+    const winningPositions = Number(row?.winning_positions ?? 0);
+    const totalPnl = row?.total_pnl ?? 0;
+
+    const winRate =
+      closedPositions > 0
+        ? ((winningPositions / closedPositions) * 100).toFixed(1)
+        : "0.0";
 
     return {
-      total,
-      new: newUsers,
-      active: Number(activeUsersResult[0]?.count ?? 0),
-    };
-  }
-
-  private async getPickStats(since: Date) {
-    const [total, highConfidence, avgScore] = await Promise.all([
-      this.prisma.pick.count({ where: { createdAt: { gte: since } } }),
-      this.prisma.pick.count({
-        where: { aiScore: { gte: 80 }, createdAt: { gte: since } },
-      }),
-      this.prisma.pick.aggregate({
-        where: { createdAt: { gte: since } },
-        _avg: { aiScore: true },
-      }),
-    ]);
-
-    return {
-      total,
-      highConfidence,
-      averageScore: avgScore._avg.aiScore?.toFixed(1) ?? "0",
-    };
-  }
-
-  private async getPositionStats(since: Date) {
-    const [total, wins, totalPnlResult] = await Promise.all([
-      this.prisma.position.count({
-        where: { status: "closed", createdAt: { gte: since } },
-      }),
-      this.prisma.position.count({
-        where: { status: "closed", pnl: { gt: 0 }, createdAt: { gte: since } },
-      }),
-      this.prisma.position.aggregate({
-        where: { status: "closed", createdAt: { gte: since } },
-        _sum: { pnl: true },
-      }),
-    ]);
-
-    const winRate = total > 0 ? ((wins / total) * 100).toFixed(1) : "0.0";
-
-    return {
-      total,
-      wins,
-      winRate: parseFloat(winRate),
-      totalPnl: totalPnlResult._sum.pnl ?? 0,
+      users: {
+        total: totalUsers,
+        new: newUsers,
+        active: activeUsers,
+      },
+      picks: {
+        total: totalPicks,
+        highConfidence: highConfidencePicks,
+        averageScore: avgAiScore?.toFixed(1) ?? "0",
+      },
+      positions: {
+        total: closedPositions,
+        wins: winningPositions,
+        winRate: parseFloat(winRate),
+        totalPnl: totalPnl,
+      },
     };
   }
 }

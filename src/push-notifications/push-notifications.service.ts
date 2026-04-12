@@ -1,15 +1,19 @@
-import { Injectable, Logger } from "@nestjs/common";
+import { Injectable, Logger, OnModuleInit } from "@nestjs/common";
 import { PrismaService } from "../prisma/prisma.service";
 import { RegisterTokenDto } from "./dto/register-token.dto";
 
 @Injectable()
-export class PushNotificationsService {
+export class PushNotificationsService implements OnModuleInit {
   private readonly logger = new Logger(PushNotificationsService.name);
   private expo: any = null;
+  private expoInitPromise: Promise<void>;
 
   constructor(private prisma: PrismaService) {
-    // Dynamically import Expo SDK (ESM module)
-    this.initExpo();
+    this.expoInitPromise = this.initExpo();
+  }
+
+  async onModuleInit() {
+    await this.expoInitPromise;
   }
 
   private async initExpo() {
@@ -98,8 +102,16 @@ export class PushNotificationsService {
         return;
       }
 
-      // Get all push tokens with user preferences
+      // Get push tokens only for users who opted in
       const pushTokens = await this.prisma.pushtoken.findMany({
+        where: {
+          user: {
+            preferences: {
+              pushEnabled: true,
+              newPicksNotify: true,
+            },
+          },
+        },
         include: {
           user: {
             include: {
@@ -117,9 +129,7 @@ export class PushNotificationsService {
       });
 
       // Ensure expo is initialized
-      if (!this.expo) {
-        await this.initExpo();
-      }
+      await this.expoInitPromise;
 
       // Filter for valid Expo tokens
       const { Expo } = await import("expo-server-sdk");

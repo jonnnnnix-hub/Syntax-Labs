@@ -1,4 +1,11 @@
-import { Controller, Get, Delete, Param, UseGuards } from "@nestjs/common";
+import {
+  Controller,
+  Get,
+  Delete,
+  Param,
+  UseGuards,
+  ParseUUIDPipe,
+} from "@nestjs/common";
 import {
   ApiTags,
   ApiOperation,
@@ -29,7 +36,7 @@ export class WatchlistController {
   @ApiResponse({ status: 404, description: "Watchlist item not found" })
   async removeFromWatchlist(
     @GetUser() user: any,
-    @Param("id") watchlistItemId: string,
+    @Param("id", ParseUUIDPipe) watchlistItemId: string,
   ) {
     return this.watchlistService.removeFromWatchlist(user.id, watchlistItemId);
   }

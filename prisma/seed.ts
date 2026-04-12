@@ -4,6 +4,11 @@ import * as bcrypt from 'bcryptjs';
 const prisma = new PrismaClient();
 
 async function main() {
+  if (process.env.NODE_ENV === 'production') {
+    console.error('Seed script must not run in production');
+    process.exit(1);
+  }
+
   console.log('Starting seed...');
 
   // Create test user with preferences

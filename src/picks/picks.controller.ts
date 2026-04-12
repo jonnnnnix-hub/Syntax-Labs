@@ -7,6 +7,7 @@ import {
   Query,
   UseGuards,
   ParseIntPipe,
+  ParseUUIDPipe,
   DefaultValuePipe,
 } from "@nestjs/common";
 import {
@@ -52,7 +53,7 @@ export class PicksController {
   @ApiResponse({ status: 409, description: "Already acted on this pick" })
   async handlePickAction(
     @GetUser() user: any,
-    @Param("id") pickId: string,
+    @Param("id", ParseUUIDPipe) pickId: string,
     @Body() dto: PickActionDto,
   ) {
     return this.picksService.handlePickAction(user.id, pickId, dto.action);

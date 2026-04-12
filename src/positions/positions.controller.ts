@@ -8,6 +8,7 @@ import {
   Body,
   Query,
   UseGuards,
+  ParseUUIDPipe,
 } from "@nestjs/common";
 import {
   ApiTags,
@@ -56,7 +57,10 @@ export class PositionsController {
   @ApiOperation({ summary: "Get single position" })
   @ApiResponse({ status: 200, description: "Position details" })
   @ApiResponse({ status: 404, description: "Position not found" })
-  async getPosition(@GetUser() user: any, @Param("id") positionId: string) {
+  async getPosition(
+    @GetUser() user: any,
+    @Param("id", ParseUUIDPipe) positionId: string,
+  ) {
     return this.positionsService.getPosition(user.id, positionId);
   }
 
@@ -66,7 +70,7 @@ export class PositionsController {
   @ApiResponse({ status: 404, description: "Position not found" })
   async updatePosition(
     @GetUser() user: any,
-    @Param("id") positionId: string,
+    @Param("id", ParseUUIDPipe) positionId: string,
     @Body() dto: UpdatePositionDto,
   ) {
     return this.positionsService.updatePosition(user.id, positionId, dto);
@@ -76,7 +80,10 @@ export class PositionsController {
   @ApiOperation({ summary: "Delete position" })
   @ApiResponse({ status: 200, description: "Position deleted" })
   @ApiResponse({ status: 404, description: "Position not found" })
-  async deletePosition(@GetUser() user: any, @Param("id") positionId: string) {
+  async deletePosition(
+    @GetUser() user: any,
+    @Param("id", ParseUUIDPipe) positionId: string,
+  ) {
     return this.positionsService.deletePosition(user.id, positionId);
   }
 }

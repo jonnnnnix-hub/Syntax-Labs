@@ -1,4 +1,4 @@
-import { Injectable } from "@nestjs/common";
+import { Injectable, Logger } from "@nestjs/common";
 import { PrismaService } from "../prisma/prisma.service";
 
 export interface TrackEventDto {
@@ -15,6 +15,8 @@ export interface TrackEventDto {
 
 @Injectable()
 export class AnalyticsService {
+  private readonly logger = new Logger(AnalyticsService.name);
+
   constructor(private prisma: PrismaService) {}
 
   async trackEvent(dto: TrackEventDto): Promise<void> {
@@ -28,7 +30,10 @@ export class AnalyticsService {
         },
       });
     } catch (error) {
-      console.error("Failed to track event:", error);
+      this.logger.error(
+        `Failed to track event: ${(error as Error).message}`,
+        (error as Error).stack,
+      );
     }
   }
 
