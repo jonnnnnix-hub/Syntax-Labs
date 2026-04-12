@@ -32,15 +32,14 @@ WORKDIR /app
 # Copy package files and yarn config
 COPY package.json yarn.lock .yarnrc.yml ./
 
-# Install dependencies and prune dev dependencies
-RUN yarn install --immutable && npm prune --omit=dev
+# Install production dependencies only using Yarn's focus command
+# Do NOT mix npm prune with Yarn — it corrupts the dependency tree
+RUN yarn workspaces focus --production
 
-# Copy Prisma schema
+# Copy Prisma schema and generated client from builder stage
 COPY prisma ./prisma
-
-# Copy generated Prisma client from builder stage
 COPY --from=builder /app/node_modules/.prisma ./node_modules/.prisma
-COPY --from=builder /app/node_modules/@prisma ./node_modules/@prisma
+COPY --from=builder /app/node_modules/@prisma/client ./node_modules/@prisma/client
 
 # Copy built application from builder stage
 COPY --from=builder /app/dist ./dist
