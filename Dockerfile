@@ -1,4 +1,4 @@
-# Multi-stage build for optimized production image
+# Multi-stage build for NestJS + Prisma production image
 FROM node:20-alpine AS builder
 
 # Install build dependencies
@@ -9,7 +9,7 @@ WORKDIR /app
 # Copy package files and yarn config
 COPY package.json yarn.lock .yarnrc.yml ./
 
-# Install dependencies
+# Install ALL dependencies (locked versions from yarn.lock)
 RUN yarn install --immutable
 
 # Copy source code
@@ -21,25 +21,25 @@ RUN npx prisma generate
 # Build the application
 RUN yarn build
 
-# Production stage
+# Production stage — copy node_modules from builder to preserve locked versions
+# Previous attempts to re-resolve deps in production (npm prune, yarn workspaces focus)
+# broke either NestJS module loading or Prisma CLI version pinning
 FROM node:20-alpine
 
 # Install runtime dependencies
-RUN apk add --no-cache dumb-init && corepack enable
+RUN apk add --no-cache dumb-init
 
 WORKDIR /app
 
-# Copy package files and yarn config
-COPY package.json yarn.lock .yarnrc.yml ./
+# Copy package.json for metadata
+COPY package.json ./
 
-# Install production dependencies only using Yarn's focus command
-# Do NOT mix npm prune with Yarn — it corrupts the dependency tree
-RUN yarn workspaces focus --production
+# Copy node_modules from builder — preserves exact yarn.lock versions
+# This includes Prisma CLI 6.7.0 needed by the release_command (prisma migrate deploy)
+COPY --from=builder /app/node_modules ./node_modules
 
-# Copy Prisma schema and generated client from builder stage
+# Copy Prisma schema for migrations
 COPY prisma ./prisma
-COPY --from=builder /app/node_modules/.prisma ./node_modules/.prisma
-COPY --from=builder /app/node_modules/@prisma/client ./node_modules/@prisma/client
 
 # Copy built application from builder stage
 COPY --from=builder /app/dist ./dist
