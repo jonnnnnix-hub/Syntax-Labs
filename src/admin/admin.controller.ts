@@ -75,18 +75,18 @@ export class AdminController {
         this.prisma.$queryRaw<
           Array<{ strategy: string; count: bigint; avgScore: number }>
         >`
-        SELECT strategy, COUNT(*) as count, AVG("aiScore") as "avgScore"
+        SELECT strategy, COUNT(*) as count, AVG("ai_score") as "avgScore"
         FROM "pick"
-        WHERE "createdAt" >= ${since}
+        WHERE "created_at" >= ${since}
         GROUP BY strategy
       `,
         this.prisma.$queryRaw<
           Array<{ date: Date; count: bigint; avgScore: number }>
         >`
-        SELECT DATE("createdAt") as date, COUNT(*) as count, AVG("aiScore") as "avgScore"
+        SELECT DATE("created_at") as date, COUNT(*) as count, AVG("ai_score") as "avgScore"
         FROM "pick"
-        WHERE "createdAt" >= ${since}
-        GROUP BY DATE("createdAt")
+        WHERE "created_at" >= ${since}
+        GROUP BY DATE("created_at")
         ORDER BY date ASC
       `,
       ]);
@@ -97,12 +97,12 @@ export class AdminController {
       strategyBreakdown: strategyBreakdown.map((s) => ({
         strategy: s.strategy,
         count: Number(s.count),
-        avgScore: s.avgScore.toFixed(1),
+        avgScore: (s.avgScore ?? 0).toFixed(1),
       })),
       dailyPicks: dailyPicks.map((d) => ({
         date: d.date,
         count: Number(d.count),
-        avgScore: d.avgScore.toFixed(1),
+        avgScore: (d.avgScore ?? 0).toFixed(1),
       })),
     };
   }
@@ -124,10 +124,10 @@ export class AdminController {
     const activeUsers = await this.prisma.$queryRaw<
       Array<{ userId: string; tradeCount: bigint }>
     >`
-      SELECT "userId", COUNT(*) as "tradeCount"
+      SELECT "user_id" as "userId", COUNT(*) as "tradeCount"
       FROM "position"
-      WHERE "createdAt" >= ${since}
-      GROUP BY "userId"
+      WHERE "created_at" >= ${since}
+      GROUP BY "user_id"
       ORDER BY "tradeCount" DESC
       LIMIT 10
     `;
@@ -146,9 +146,9 @@ export class AdminController {
       this.prisma.user.count(),
       this.prisma.user.count({ where: { createdAt: { gte: since } } }),
       this.prisma.$queryRaw<Array<{ count: bigint }>>`
-        SELECT COUNT(DISTINCT "userId") as count
+        SELECT COUNT(DISTINCT "user_id") as count
         FROM "position"
-        WHERE "createdAt" >= ${since}
+        WHERE "created_at" >= ${since}
       `,
     ]);
 

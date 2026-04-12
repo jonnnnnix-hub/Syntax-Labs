@@ -32,15 +32,11 @@ WORKDIR /app
 # Copy package files and yarn config
 COPY package.json yarn.lock .yarnrc.yml ./
 
-# Install production dependencies only
-RUN yarn workspaces focus --production
+# Copy node_modules from builder stage (includes all production deps)
+COPY --from=builder /app/node_modules ./node_modules
 
 # Copy Prisma schema
 COPY prisma ./prisma
-
-# Copy generated Prisma client from builder stage
-COPY --from=builder /app/node_modules/.prisma ./node_modules/.prisma
-COPY --from=builder /app/node_modules/@prisma ./node_modules/@prisma
 
 # Copy built application from builder stage
 COPY --from=builder /app/dist ./dist

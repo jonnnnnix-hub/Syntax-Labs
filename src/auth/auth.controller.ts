@@ -1,4 +1,5 @@
 import { Controller, Post, Get, Body, UseGuards } from "@nestjs/common";
+import { Throttle } from "@nestjs/throttler";
 import {
   ApiTags,
   ApiOperation,
@@ -17,6 +18,7 @@ export class AuthController {
   constructor(private authService: AuthService) {}
 
   @Post("signup")
+  @Throttle({ default: { ttl: 60000, limit: 5 } })
   @ApiOperation({ summary: "Register a new user" })
   @ApiResponse({ status: 201, description: "User successfully registered" })
   @ApiResponse({ status: 409, description: "Email already registered" })
@@ -25,6 +27,7 @@ export class AuthController {
   }
 
   @Post("auth/login")
+  @Throttle({ default: { ttl: 60000, limit: 5 } })
   @ApiOperation({ summary: "Login user" })
   @ApiResponse({ status: 200, description: "User successfully logged in" })
   @ApiResponse({ status: 401, description: "Invalid credentials" })
