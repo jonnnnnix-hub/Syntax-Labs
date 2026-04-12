@@ -1,6 +1,6 @@
 import { Injectable, Logger } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
-import axios from "axios";
+import axios, { AxiosInstance } from "axios";
 
 interface FmpQuote {
   symbol: string;
@@ -37,15 +37,16 @@ interface EarningsCalendar {
 export class FmpService {
   private readonly logger = new Logger(FmpService.name);
   private readonly apiKey: string;
-  private readonly baseUrl = "https://financialmodelingprep.com/api/v3";
+  private readonly client: AxiosInstance;
 
   constructor(private config: ConfigService) {
     this.apiKey = this.config.get<string>("FMP_API_KEY") ?? "";
+    this.client = axios.create({
+      baseURL: "https://financialmodelingprep.com/api/v3",
+      timeout: 10000,
+    });
   }
 
-  /**
-   * Get real-time quote for a symbol
-   */
   async getQuote(symbol: string): Promise<FmpQuote | null> {
     if (!this.apiKey) {
       this.logger.warn("FMP_API_KEY not configured");
@@ -53,13 +54,9 @@ export class FmpService {
     }
 
     try {
-      const response = await axios.get<FmpQuote[]>(
-        `${this.baseUrl}/quote/${symbol}`,
-        {
-          params: { apikey: this.apiKey },
-          timeout: 10000,
-        },
-      );
+      const response = await this.client.get<FmpQuote[]>(`/quote/${symbol}`, {
+        params: { apikey: this.apiKey },
+      });
 
       return response.data?.[0] ?? null;
     } catch (error) {
@@ -68,9 +65,6 @@ export class FmpService {
     }
   }
 
-  /**
-   * Get earnings calendar for upcoming earnings
-   */
   async getEarningsCalendar(
     fromDate?: string,
     toDate?: string,
@@ -82,12 +76,9 @@ export class FmpService {
       if (fromDate) params.from = fromDate;
       if (toDate) params.to = toDate;
 
-      const response = await axios.get<EarningsCalendar[]>(
-        `${this.baseUrl}/earning_calendar`,
-        {
-          params,
-          timeout: 10000,
-        },
+      const response = await this.client.get<EarningsCalendar[]>(
+        "/earning_calendar",
+        { params },
       );
 
       return response.data ?? [];
@@ -97,16 +88,12 @@ export class FmpService {
     }
   }
 
-  /**
-   * Get company profile
-   */
   async getProfile(symbol: string): Promise<any> {
     if (!this.apiKey) return null;
 
     try {
-      const response = await axios.get(`${this.baseUrl}/profile/${symbol}`, {
+      const response = await this.client.get(`/profile/${symbol}`, {
         params: { apikey: this.apiKey },
-        timeout: 10000,
       });
 
       return response.data?.[0] ?? null;
@@ -116,18 +103,14 @@ export class FmpService {
     }
   }
 
-  /**
-   * Get analyst recommendations
-   */
   async getAnalystRecommendations(symbol: string): Promise<any[]> {
     if (!this.apiKey) return [];
 
     try {
-      const response = await axios.get(
-        `${this.baseUrl}/analyst-stock-recommendations/${symbol}`,
+      const response = await this.client.get(
+        `/analyst-stock-recommendations/${symbol}`,
         {
           params: { apikey: this.apiKey },
-          timeout: 10000,
         },
       );
 

@@ -14,19 +14,14 @@ export class PicksService {
 
   async getPicks(userId: string, minSuccessRate: number = 65) {
     try {
-      // Get picks that user hasn't acted on yet and meet success rate threshold
-      const actedPickIds = await this.prisma.pickaction.findMany({
-        where: { userId },
-        select: { pickId: true },
-      });
-
-      const actedIds = actedPickIds.map((p) => p.pickId);
-
+      // Single query: use relation filter to exclude picks user already acted on
       const picks = await this.prisma.pick.findMany({
         where: {
           isActive: true,
           successRate: { gte: minSuccessRate },
-          id: { notIn: actedIds },
+          pickActions: {
+            none: { userId },
+          },
         },
         orderBy: [{ aiScore: "desc" }, { createdAt: "desc" }],
       });

@@ -228,30 +228,47 @@ export class AICommitteeService {
     return reasoning;
   }
 
+  private sanitizeForPrompt(value: unknown): string {
+    if (value === null || value === undefined) return "N/A";
+    const str =
+      typeof value === "object"
+        ? JSON.stringify(value)
+        : String(value as string | number | boolean);
+    return str
+      .replace(/```/g, "")
+      .replace(/\n{3,}/g, "\n\n")
+      .replace(/(?:system|assistant|user)\s*:/gi, "")
+      .replace(/<\/?[a-z][^>]*>/gi, "")
+      .replace(/\[INST\]|\[\/INST\]|<<SYS>>|<<\/SYS>>/gi, "")
+      .substring(0, 500);
+  }
+
   private buildPrompt(ticker: string, dataSignals: any): string {
+    const s = (v: unknown) => this.sanitizeForPrompt(v);
+
     return `Analyze this options trading opportunity and recommend the optimal strategy.
 
-**Ticker:** ${ticker}
+**Ticker:** ${s(ticker)}
 
 **Technical Indicators:**
-- RSI: ${dataSignals.technical?.rsi ?? "N/A"}
-- MACD: ${dataSignals.technical?.macd ?? "N/A"}
-- Bollinger Bands: ${dataSignals.technical?.bb ?? "N/A"}
-- EMA Trend: ${dataSignals.technical?.ema ?? "N/A"}
+- RSI: ${s(dataSignals.technical?.rsi)}
+- MACD: ${s(dataSignals.technical?.macd)}
+- Bollinger Bands: ${s(dataSignals.technical?.bb)}
+- EMA Trend: ${s(dataSignals.technical?.ema)}
 
 **Options Data:**
-- IV Rank: ${dataSignals.options?.ivRank ?? "N/A"}
-- Greeks: ${JSON.stringify(dataSignals.options?.greeks ?? {})}
+- IV Rank: ${s(dataSignals.options?.ivRank)}
+- Greeks: ${s(JSON.stringify(dataSignals.options?.greeks ?? {}))}
 - Unusual Activity: ${dataSignals.options?.unusualActivity ? "Yes" : "No"}
 
 **Fundamentals:**
-- Price: $${dataSignals.fundamentals?.price ?? "N/A"}
-- Market Cap: ${dataSignals.fundamentals?.marketCap ?? "N/A"}
-- Earnings: ${dataSignals.fundamentals?.earnings ?? "N/A"}
+- Price: $${s(dataSignals.fundamentals?.price)}
+- Market Cap: ${s(dataSignals.fundamentals?.marketCap)}
+- Earnings: ${s(dataSignals.fundamentals?.earnings)}
 
 **Sentiment:**
-- News Sentiment: ${dataSignals.sentiment?.news ?? "N/A"}
-- Social Sentiment: ${dataSignals.sentiment?.social ?? "N/A"}
+- News Sentiment: ${s(dataSignals.sentiment?.news)}
+- Social Sentiment: ${s(dataSignals.sentiment?.social)}
 
 **Available Strategies:**
 - Long Call (LC) - Bullish, limited risk

@@ -3,6 +3,7 @@ import { ValidationPipe } from "@nestjs/common";
 import { SwaggerModule, DocumentBuilder } from "@nestjs/swagger";
 import helmet from "helmet";
 import { AppModule } from "./app.module";
+import { CsrfMiddleware } from "./csrf/csrf.middleware";
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
@@ -15,8 +16,12 @@ async function bootstrap() {
     origin: process.env.CORS_ORIGINS?.split(",") || ["http://localhost:3000"],
     credentials: true,
     methods: ["GET", "HEAD", "PUT", "PATCH", "POST", "DELETE"],
-    allowedHeaders: ["Content-Type", "Authorization"],
+    allowedHeaders: ["Content-Type", "Authorization", "X-CSRF-Token"],
   });
+
+  // CSRF protection for cookie-based sessions
+  const csrfMiddleware = new CsrfMiddleware();
+  app.use(csrfMiddleware.use.bind(csrfMiddleware));
 
   // Enable global validation pipe
   app.useGlobalPipes(

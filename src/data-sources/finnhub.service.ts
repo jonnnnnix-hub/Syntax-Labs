@@ -1,6 +1,6 @@
 import { Injectable, Logger } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
-import axios from "axios";
+import axios, { AxiosInstance } from "axios";
 
 interface FinnhubNews {
   category: string;
@@ -24,15 +24,19 @@ interface FinnhubSentiment {
 export class FinnhubService {
   private readonly logger = new Logger(FinnhubService.name);
   private readonly apiKey: string;
-  private readonly baseUrl = "https://finnhub.io/api/v1";
+  private readonly client: AxiosInstance;
 
   constructor(private config: ConfigService) {
     this.apiKey = this.config.get<string>("FINNHUB_API_KEY") ?? "";
+    this.client = axios.create({
+      baseURL: "https://finnhub.io/api/v1",
+      timeout: 10000,
+      headers: {
+        "X-Finnhub-Token": this.apiKey,
+      },
+    });
   }
 
-  /**
-   * Get company news for a symbol
-   */
   async getNews(
     symbol: string,
     fromDate?: string,
@@ -51,18 +55,9 @@ export class FinnhubService {
           .split("T")[0];
       const to = toDate ?? new Date().toISOString().split("T")[0];
 
-      const response = await axios.get<FinnhubNews[]>(
-        `${this.baseUrl}/company-news`,
-        {
-          params: {
-            token: this.apiKey,
-            symbol,
-            from,
-            to,
-          },
-          timeout: 10000,
-        },
-      );
+      const response = await this.client.get<FinnhubNews[]>("/company-news", {
+        params: { symbol, from, to },
+      });
 
       return response.data ?? [];
     } catch (error) {
@@ -71,19 +66,12 @@ export class FinnhubService {
     }
   }
 
-  /**
-   * Get market news (general)
-   */
   async getMarketNews(category = "general"): Promise<FinnhubNews[]> {
     if (!this.apiKey) return [];
 
     try {
-      const response = await axios.get<FinnhubNews[]>(`${this.baseUrl}/news`, {
-        params: {
-          token: this.apiKey,
-          category,
-        },
-        timeout: 10000,
+      const response = await this.client.get<FinnhubNews[]>("/news", {
+        params: { category },
       });
 
       return response.data ?? [];
@@ -93,19 +81,12 @@ export class FinnhubService {
     }
   }
 
-  /**
-   * Get news sentiment for a symbol
-   */
   async getSentiment(symbol: string): Promise<FinnhubSentiment | null> {
     if (!this.apiKey) return null;
 
     try {
-      const response = await axios.get(`${this.baseUrl}/news-sentiment`, {
-        params: {
-          token: this.apiKey,
-          symbol,
-        },
-        timeout: 10000,
+      const response = await this.client.get("/news-sentiment", {
+        params: { symbol },
       });
 
       return response.data ?? null;
@@ -115,19 +96,12 @@ export class FinnhubService {
     }
   }
 
-  /**
-   * Get earnings calendar
-   */
   async getEarnings(symbol: string): Promise<any[]> {
     if (!this.apiKey) return [];
 
     try {
-      const response = await axios.get(`${this.baseUrl}/stock/earnings`, {
-        params: {
-          token: this.apiKey,
-          symbol,
-        },
-        timeout: 10000,
+      const response = await this.client.get("/stock/earnings", {
+        params: { symbol },
       });
 
       return response.data ?? [];
