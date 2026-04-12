@@ -36,7 +36,7 @@ export interface ScannerResult {
 export class ScannerService {
   private readonly logger = new Logger(ScannerService.name);
   private readonly abacusApiKey: string;
-  private scanInProgress = false;
+  private scanLock = false;
 
   // S&P 500 + high-volume tech/growth stocks
   private readonly SCAN_UNIVERSE = [
@@ -133,44 +133,48 @@ export class ScannerService {
    * Main scanner - runs through universe and finds setups
    */
   async scanMarket(): Promise<ScannerResult[]> {
-    if (this.scanInProgress) {
+    if (this.scanLock) {
       throw new ConflictException("Scan already in progress");
     }
 
-    this.scanInProgress = true;
+    this.scanLock = true;
     try {
-      this.logger.log("Starting market scan...");
-
-      const results: ScannerResult[] = [];
-
-      // Get macro context first (affects all stocks)
-      const macroData = await this.getMacroContext();
-
-      // Scan each symbol in parallel (with rate limiting)
-      const batchSize = 5;
-      for (let i = 0; i < this.SCAN_UNIVERSE.length; i += batchSize) {
-        const batch = this.SCAN_UNIVERSE.slice(i, i + batchSize);
-        const batchResults = await Promise.all(
-          batch.map((symbol) => this.analyzeSymbol(symbol, macroData)),
-        );
-
-        results.push(...batchResults.filter((r) => r !== null));
-
-        // Rate limiting: wait 1 second between batches
-        if (i + batchSize < this.SCAN_UNIVERSE.length) {
-          await new Promise((resolve) => setTimeout(resolve, 1000));
-        }
-      }
-
-      // Sort by AI score descending
-      results.sort((a, b) => b.aiScore - a.aiScore);
-
-      this.logger.log(`Scan complete. Found ${results.length} setups.`);
-
-      return results;
+      return await this.runScan();
     } finally {
-      this.scanInProgress = false;
+      this.scanLock = false;
     }
+  }
+
+  private async runScan(): Promise<ScannerResult[]> {
+    this.logger.log("Starting market scan...");
+
+    const results: ScannerResult[] = [];
+
+    // Get macro context first (affects all stocks)
+    const macroData = await this.getMacroContext();
+
+    // Scan each symbol in parallel (with rate limiting)
+    const batchSize = 5;
+    for (let i = 0; i < this.SCAN_UNIVERSE.length; i += batchSize) {
+      const batch = this.SCAN_UNIVERSE.slice(i, i + batchSize);
+      const batchResults = await Promise.all(
+        batch.map((symbol) => this.analyzeSymbol(symbol, macroData)),
+      );
+
+      results.push(...batchResults.filter((r) => r !== null));
+
+      // Rate limiting: wait 1 second between batches
+      if (i + batchSize < this.SCAN_UNIVERSE.length) {
+        await new Promise((resolve) => setTimeout(resolve, 1000));
+      }
+    }
+
+    // Sort by AI score descending
+    results.sort((a, b) => b.aiScore - a.aiScore);
+
+    this.logger.log(`Scan complete. Found ${results.length} setups.`);
+
+    return results;
   }
 
   /**
@@ -193,8 +197,21 @@ export class ScannerService {
           this.finnhub.getNews(symbol),
         ]);
 
-      // Skip if no quote data
+      // Skip if insufficient data (need at least quote + one other signal)
       if (!quote) return null;
+      const availableSignals = [
+        rsi,
+        macd,
+        ivRank,
+        optionsFlow,
+        sentiment,
+      ].filter((s) => s != null).length;
+      if (availableSignals < 2) {
+        this.logger.warn(
+          `Insufficient data for ${symbol}: only ${availableSignals} signals available`,
+        );
+        return null;
+      }
 
       // Calculate sentiment score
       const sentimentScore = this.stocktwits.calculateSentiment(
@@ -246,30 +263,24 @@ export class ScannerService {
    * Get macro economic context
    */
   private async getMacroContext(): Promise<any> {
-    try {
-      const [fedFunds, vix, treasuryYield] = await Promise.all([
-        this.fred.getFedFundsRate(),
-        this.fred.getVIX(),
-        this.fred.getTreasuryYield(),
-      ]);
+    const results = await Promise.allSettled([
+      this.fred.getFedFundsRate(),
+      this.fred.getVIX(),
+      this.fred.getTreasuryYield(),
+    ]);
 
-      return {
-        fedFundsRate: fedFunds,
-        vix,
-        treasuryYield,
-        marketRegime: vix !== null && vix > 25 ? "high_volatility" : "normal",
-      };
-    } catch (error) {
-      this.logger.error(
-        `Failed to get macro context: ${(error as Error).message}`,
-      );
-      return {
-        fedFundsRate: null,
-        vix: null,
-        treasuryYield: null,
-        marketRegime: "normal",
-      };
-    }
+    const fedFunds =
+      results[0].status === "fulfilled" ? results[0].value : null;
+    const vix = results[1].status === "fulfilled" ? results[1].value : null;
+    const treasuryYield =
+      results[2].status === "fulfilled" ? results[2].value : null;
+
+    return {
+      fedFundsRate: fedFunds,
+      vix,
+      treasuryYield,
+      marketRegime: vix && vix > 25 ? "high_volatility" : "normal",
+    };
   }
 
   /**

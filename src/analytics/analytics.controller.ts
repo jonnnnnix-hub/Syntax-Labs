@@ -14,7 +14,7 @@ export class AnalyticsController {
   @ApiBearerAuth()
   @ApiOperation({ summary: "Track an analytics event" })
   async trackEvent(
-    @GetUser() user: any,
+    @GetUser() user: { id: string },
     @Body() dto: Omit<TrackEventDto, "userId">,
   ) {
     await this.analyticsService.trackEvent({ ...dto, userId: user.id });
