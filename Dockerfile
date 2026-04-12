@@ -41,6 +41,9 @@ COPY prisma ./prisma
 # Copy built application from builder stage
 COPY --from=builder /app/dist ./dist
 
+# Prune dev dependencies to reduce image size
+RUN npm prune --omit=dev 2>/dev/null || true
+
 # Create non-root user
 RUN addgroup -g 1001 -S nodejs && \
     adduser -S nodejs -u 1001
@@ -55,7 +58,7 @@ USER nodejs
 EXPOSE 3000
 
 # Health check
-HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
+HEALTHCHECK --interval=30s --timeout=3s --start-period=30s --retries=3 \
   CMD node -e "require('http').get('http://localhost:3000/health', (r) => {process.exit(r.statusCode === 200 ? 0 : 1)})"
 
 # Start the application with dumb-init

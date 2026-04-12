@@ -53,10 +53,7 @@ export class StockTwitsService {
 
       return response.data?.messages ?? [];
     } catch (error) {
-      this.logger.error(
-        `Failed to fetch StockTwits messages for ${symbol}:`,
-        error,
-      );
+      this.logger.error(`Failed to fetch StockTwits messages for ${symbol}: ${error.message} (status: ${error.response?.status})`);
       return [];
     }
   }
@@ -80,7 +77,7 @@ export class StockTwitsService {
 
       return response.data?.symbols ?? [];
     } catch (error) {
-      this.logger.error("Failed to fetch trending symbols:", error);
+      this.logger.error(`Failed to fetch trending symbols: ${error.message} (status: ${error.response?.status})`);
       return [];
     }
   }

@@ -30,7 +30,6 @@ export class PreferencesService {
 
       return {
         id: preferences.id,
-        userId: preferences.userId,
         defaultBroker: preferences.defaultBroker,
         successRateThreshold: preferences.successRateThreshold,
         pushEnabled: preferences.pushEnabled,
@@ -86,7 +85,6 @@ export class PreferencesService {
 
       return {
         id: preferences.id,
-        userId: preferences.userId,
         defaultBroker: preferences.defaultBroker,
         successRateThreshold: preferences.successRateThreshold,
         pushEnabled: preferences.pushEnabled,

@@ -63,6 +63,10 @@ export class AICommitteeService {
     // Calculate consensus
     const consensus = this.calculateConsensus(votes);
 
+    if (!consensus) {
+      throw new Error("Failed to reach consensus — zero total confidence");
+    }
+
     this.logger.log(
       `Committee decision for ${ticker}: ${consensus.consensusStrategy} (${consensus.aiScore}/100)`,
     );
@@ -123,7 +127,7 @@ export class AICommitteeService {
     }
   }
 
-  private calculateConsensus(votes: ModelVote[]): CommitteeDecision {
+  private calculateConsensus(votes: ModelVote[]): CommitteeDecision | null {
     if (votes.length === 0) {
       throw new Error("No votes to calculate consensus");
     }
@@ -155,6 +159,14 @@ export class AICommitteeService {
       (sum, v) => sum + v.confidence,
       0,
     );
+
+    if (totalConfidence === 0) {
+      this.logger.warn(
+        "No confidence from any model for consensus calculation",
+      );
+      return null;
+    }
+
     const avgConfidence = totalConfidence / consensusVotes.length;
 
     const avgEntry =

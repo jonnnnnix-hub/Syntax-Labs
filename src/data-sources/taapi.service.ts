@@ -47,7 +47,7 @@ export class TaapiService {
 
       return response.data?.value ?? null;
     } catch (error) {
-      this.logger.error(`Failed to fetch RSI for ${symbol}:`, error);
+      this.logger.error(`Failed to fetch RSI for ${symbol}: ${error.message} (status: ${error.response?.status})`);
       return null;
     }
   }
@@ -79,7 +79,7 @@ export class TaapiService {
         histogram: response.data?.valueMACDHist ?? 0,
       };
     } catch (error) {
-      this.logger.error(`Failed to fetch MACD for ${symbol}:`, error);
+      this.logger.error(`Failed to fetch MACD for ${symbol}: ${error.message} (status: ${error.response?.status})`);
       return null;
     }
   }
@@ -111,10 +111,7 @@ export class TaapiService {
         lower: response.data?.valueLowerBand ?? 0,
       };
     } catch (error) {
-      this.logger.error(
-        `Failed to fetch Bollinger Bands for ${symbol}:`,
-        error,
-      );
+      this.logger.error(`Failed to fetch Bollinger Bands for ${symbol}: ${error.message} (status: ${error.response?.status})`);
       return null;
     }
   }
@@ -144,7 +141,7 @@ export class TaapiService {
 
       return response.data?.value ?? null;
     } catch (error) {
-      this.logger.error(`Failed to fetch EMA for ${symbol}:`, error);
+      this.logger.error(`Failed to fetch EMA for ${symbol}: ${error.message} (status: ${error.response?.status})`);
       return null;
     }
   }
