@@ -14,7 +14,7 @@ import { JwtAuthGuard } from "./jwt-auth.guard";
 import { GetUser } from "./get-user.decorator";
 
 @ApiTags("Authentication")
-@Controller("api")
+@Controller("api/auth")
 export class AuthController {
   constructor(private authService: AuthService) {}
 
@@ -27,7 +27,7 @@ export class AuthController {
     return this.authService.signup(dto);
   }
 
-  @Post("auth/login")
+  @Post("login")
   @Throttle({ default: { limit: 5, ttl: 60000 } })
   @ApiOperation({ summary: "Login user" })
   @ApiResponse({ status: 200, description: "User successfully logged in" })
@@ -36,7 +36,7 @@ export class AuthController {
     return this.authService.login(dto);
   }
 
-  @Post("auth/refresh")
+  @Post("refresh")
   @Throttle({ default: { limit: 10, ttl: 60000 } })
   @ApiOperation({ summary: "Refresh access token" })
   @ApiResponse({ status: 200, description: "Token refreshed successfully" })
@@ -45,7 +45,7 @@ export class AuthController {
     return this.authService.refreshAccessToken(dto.refreshToken);
   }
 
-  @Post("auth/logout")
+  @Post("logout")
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
   @ApiOperation({ summary: "Logout and revoke refresh tokens" })
@@ -54,7 +54,7 @@ export class AuthController {
     return this.authService.logout(user.id, dto.refreshToken);
   }
 
-  @Get("auth/me")
+  @Get("me")
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
   @ApiOperation({ summary: "Get current user profile" })

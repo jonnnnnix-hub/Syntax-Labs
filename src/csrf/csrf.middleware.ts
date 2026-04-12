@@ -26,6 +26,11 @@ export class CsrfMiddleware implements NestMiddleware {
       return next();
     }
 
+    // Skip if no cookies at all — pure API client, not a browser session
+    if (!req.headers.cookie) {
+      return next();
+    }
+
     // For cookie-based sessions, verify the CSRF token
     const cookieToken = this.getCookieValue(req, CsrfMiddleware.COOKIE_NAME);
     const headerToken = req.headers[CsrfMiddleware.HEADER_NAME] as string;
