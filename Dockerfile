@@ -21,9 +21,25 @@ RUN npx prisma generate
 # Build the application
 RUN yarn build
 
-# Production stage — copy node_modules from builder to preserve locked versions
-# Previous attempts to re-resolve deps in production (npm prune, yarn workspaces focus)
-# broke either NestJS module loading or Prisma CLI version pinning
+# Production dependencies stage
+FROM node:20-alpine AS prod-deps
+
+RUN corepack enable
+
+WORKDIR /app
+
+COPY package.json yarn.lock .yarnrc.yml ./
+
+# Strip devDependencies from package.json, then install only production deps
+# --no-immutable is required because we intentionally modified package.json
+RUN node -e "const p=require('./package.json'); delete p.devDependencies; require('fs').writeFileSync('package.json', JSON.stringify(p, null, 2));" && \
+    yarn install --no-immutable
+
+# Generate Prisma Client into production node_modules
+COPY prisma ./prisma
+RUN npx prisma generate
+
+# Production stage
 FROM node:20-alpine
 
 # Install runtime dependencies
@@ -34,9 +50,8 @@ WORKDIR /app
 # Copy package.json for metadata
 COPY package.json ./
 
-# Copy node_modules from builder — preserves exact yarn.lock versions
-# This includes Prisma CLI 6.7.0 needed by the release_command (prisma migrate deploy)
-COPY --from=builder /app/node_modules ./node_modules
+# Copy production-only node_modules (includes Prisma Client + CLI)
+COPY --from=prod-deps /app/node_modules ./node_modules
 
 # Copy Prisma schema for migrations
 COPY prisma ./prisma
