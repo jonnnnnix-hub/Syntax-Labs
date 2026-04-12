@@ -17,6 +17,8 @@ import { DataSourcesModule } from "./data-sources/data-sources.module";
 import { AnalyticsModule } from "./analytics/analytics.module";
 import { AdminModule } from "./admin/admin.module";
 import { AICommitteeModule } from "./ai-committee/ai-committee.module";
+import { ScheduleModule } from "@nestjs/schedule";
+import { PaperTradingModule } from "./paper-trading/paper-trading.module";
 
 @Module({
   imports: [
@@ -24,6 +26,7 @@ import { AICommitteeModule } from "./ai-committee/ai-committee.module";
       isGlobal: true,
     }),
     ThrottlerModule.forRoot([{ ttl: 60000, limit: 100 }]),
+    ScheduleModule.forRoot(),
     PrismaModule,
     AuthModule,
     PicksModule,
@@ -37,6 +40,7 @@ import { AICommitteeModule } from "./ai-committee/ai-committee.module";
     AnalyticsModule,
     AdminModule,
     AICommitteeModule,
+    PaperTradingModule,
   ],
   controllers: [AppController],
   providers: [AppService, { provide: APP_GUARD, useClass: ThrottlerGuard }],

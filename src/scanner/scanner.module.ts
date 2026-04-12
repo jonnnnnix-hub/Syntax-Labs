@@ -6,6 +6,7 @@ import { DataSourcesModule } from "../data-sources/data-sources.module";
 import { PrismaModule } from "../prisma/prisma.module";
 import { PushNotificationsModule } from "../push-notifications/push-notifications.module";
 import { AICommitteeModule } from "../ai-committee/ai-committee.module";
+import { PaperTradingModule } from "../paper-trading/paper-trading.module";
 
 @Module({
   imports: [
@@ -14,6 +15,7 @@ import { AICommitteeModule } from "../ai-committee/ai-committee.module";
     PrismaModule,
     PushNotificationsModule,
     AICommitteeModule,
+    PaperTradingModule,
   ],
   providers: [ScannerService],
   controllers: [ScannerController],

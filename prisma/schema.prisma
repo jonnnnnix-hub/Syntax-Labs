@@ -155,6 +155,53 @@ model refreshtoken {
   @@map("refreshtoken")
 }
 
+model paper_trade {
+  id              String    @id @default(uuid()) @db.Uuid
+  configLabel     String    @map("config_label")
+  ticker          String
+  direction       String    @default("long")
+  entryPrice      Float     @map("entry_price")
+  exitPrice       Float?    @map("exit_price")
+  entryDate       DateTime  @map("entry_date")
+  exitDate        DateTime? @map("exit_date")
+  positionSize    Float     @map("position_size")
+  tier            Int       @default(1)
+  expertAgreement Int       @map("expert_agreement")
+  status          String    @default("open")
+  exitReason      String?   @map("exit_reason")
+  pnl             Float?
+  pnlPct          Float?    @map("pnl_pct")
+  holdDays        Int?      @map("hold_days")
+  peakPrice       Float?    @map("peak_price")
+  trailActivated  Boolean   @default(false) @map("trail_activated")
+  aiScore         Float?    @map("ai_score")
+  metadata        Json?
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+
+  snapshots paper_trade_snapshot[]
+
+  @@index([configLabel, status])
+  @@index([ticker])
+  @@index([entryDate(sort: Desc)])
+  @@map("paper_trade")
+}
+
+model paper_trade_snapshot {
+  id          String   @id @default(uuid()) @db.Uuid
+  tradeId     String   @map("trade_id") @db.Uuid
+  price       Float
+  dayNumber   Int      @map("day_number")
+  pnlPct      Float    @map("pnl_pct")
+  trailActive Boolean  @default(false) @map("trail_active")
+  snapshotAt  DateTime @default(now()) @map("snapshot_at")
+
+  trade paper_trade @relation(fields: [tradeId], references: [id], onDelete: Cascade)
+
+  @@index([tradeId])
+  @@map("paper_trade_snapshot")
+}
+
 model AnalyticsEvent {
   id         String   @id @default(uuid()) @db.Uuid
   eventType  String   @map("eventType")

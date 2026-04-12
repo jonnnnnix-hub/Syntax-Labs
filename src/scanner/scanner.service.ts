@@ -11,6 +11,7 @@ import { StockTwitsService } from "../data-sources/stocktwits.service";
 import { FredService } from "../data-sources/fred.service";
 import { AlphaVantageService } from "../data-sources/alpha-vantage.service";
 import { AICommitteeService } from "../ai-committee/ai-committee.service";
+import { PaperTradingService } from "../paper-trading/paper-trading.service";
 import axios from "axios";
 
 export interface ScannerResult {
@@ -125,6 +126,7 @@ export class ScannerService {
     private fred: FredService,
     private alphaVantage: AlphaVantageService,
     private aiCommittee: AICommitteeService,
+    private paperTrading: PaperTradingService,
   ) {
     this.abacusApiKey = this.config.get<string>("ABACUSAI_API_KEY") ?? "";
   }
@@ -173,6 +175,17 @@ export class ScannerService {
     results.sort((a, b) => b.aiScore - a.aiScore);
 
     this.logger.log(`Scan complete. Found ${results.length} setups.`);
+
+    // Feed results into paper trading A/B engine
+    if (results.length > 0) {
+      try {
+        await this.paperTrading.processScanResults(results);
+      } catch (err) {
+        this.logger.error(
+          `Paper trading processing failed: ${(err as Error).message}`,
+        );
+      }
+    }
 
     return results;
   }
