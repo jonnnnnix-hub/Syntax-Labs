@@ -65,7 +65,7 @@ export class OratsService {
 
       return response.data?.data ?? [];
     } catch (error) {
-      this.logger.error(`Failed to fetch strikes for ${symbol}:`, error);
+      this.logger.error(`Failed to fetch strikes for ${symbol}: ${error.message} (status: ${error.response?.status})`);
       return [];
     }
   }
@@ -92,7 +92,7 @@ export class OratsService {
       const latest = response.data?.data?.[0];
       return latest?.ivRank ?? null;
     } catch (error) {
-      this.logger.error(`Failed to fetch IV rank for ${symbol}:`, error);
+      this.logger.error(`Failed to fetch IV rank for ${symbol}: ${error.message} (status: ${error.response?.status})`);
       return null;
     }
   }
@@ -117,7 +117,7 @@ export class OratsService {
 
       return response.data?.data?.[0] ?? null;
     } catch (error) {
-      this.logger.error(`Failed to fetch volatility for ${symbol}:`, error);
+      this.logger.error(`Failed to fetch volatility for ${symbol}: ${error.message} (status: ${error.response?.status})`);
       return null;
     }
   }

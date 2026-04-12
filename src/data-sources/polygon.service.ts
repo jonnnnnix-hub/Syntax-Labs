@@ -61,7 +61,7 @@ export class PolygonService {
 
       return response.data?.results ?? null;
     } catch (error) {
-      this.logger.error(`Failed to fetch quote for ${symbol}:`, error);
+      this.logger.error(`Failed to fetch quote for ${symbol}: ${error.message} (status: ${error.response?.status})`);
       return null;
     }
   }
@@ -95,7 +95,7 @@ export class PolygonService {
 
       return response.data?.results ?? [];
     } catch (error) {
-      this.logger.error(`Failed to fetch options chain for ${symbol}:`, error);
+      this.logger.error(`Failed to fetch options chain for ${symbol}: ${error.message} (status: ${error.response?.status})`);
       return [];
     }
   }
@@ -122,10 +122,7 @@ export class PolygonService {
 
       return response.data?.results ?? [];
     } catch (error) {
-      this.logger.error(
-        `Failed to fetch historical bars for ${symbol}:`,
-        error,
-      );
+      this.logger.error(`Failed to fetch historical bars for ${symbol}: ${error.message} (status: ${error.response?.status})`);
       return [];
     }
   }

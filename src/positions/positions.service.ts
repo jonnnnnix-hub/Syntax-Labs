@@ -1,4 +1,9 @@
-import { Injectable, NotFoundException, Logger } from "@nestjs/common";
+import {
+  Injectable,
+  NotFoundException,
+  BadRequestException,
+  Logger,
+} from "@nestjs/common";
 import { PrismaService } from "../prisma/prisma.service";
 import { CreatePositionDto } from "./dto/create-position.dto";
 import { UpdatePositionDto } from "./dto/update-position.dto";
@@ -12,7 +17,6 @@ export class PositionsService {
   private formatPosition(position: any) {
     return {
       id: position.id,
-      userId: position.userId,
       pickId: position.pickId,
       ticker: position.ticker,
       strategy: position.strategy,
@@ -155,11 +159,19 @@ export class PositionsService {
         updateData.checkTarget = dto.checkTarget;
       }
 
-      // Calculate P&L if status is being changed to closed and exitPrice is provided
-      if (dto.status === "closed" && dto.exitPrice !== undefined) {
+      // Calculate P&L if status is being changed to closed
+      if (dto.status === "closed") {
+        if (dto.exitPrice === undefined || dto.exitPrice === null) {
+          throw new BadRequestException(
+            "exitPrice is required when closing a position",
+          );
+        }
         updateData.pnl =
-          (dto.exitPrice - existingPosition.entryPrice) *
-          existingPosition.quantity;
+          Math.round(
+            (dto.exitPrice - existingPosition.entryPrice) *
+              existingPosition.quantity *
+              100,
+          ) / 100;
         updateData.closedAt = new Date();
       }
 
@@ -189,6 +201,12 @@ export class PositionsService {
 
       if (!position) {
         throw new NotFoundException("Position not found");
+      }
+
+      if (position.status === "active") {
+        throw new BadRequestException(
+          "Cannot delete an active position. Close it first.",
+        );
       }
 
       await this.prisma.position.delete({

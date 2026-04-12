@@ -26,7 +26,7 @@ export class AdminController {
   @ApiOperation({ summary: "Get admin dashboard overview" })
   @ApiQuery({ name: "days", required: false, type: Number })
   async getOverview(@Query("days") days: string = "7") {
-    const daysNum = parseInt(days) || 7;
+    const daysNum = Math.min(Math.max(parseInt(days) || 7, 1), 365);
     const since = new Date();
     since.setDate(since.getDate() - daysNum);
 
@@ -61,7 +61,7 @@ export class AdminController {
   @ApiOperation({ summary: "Get AI scanner performance stats" })
   @ApiQuery({ name: "days", required: false, type: Number })
   async getScannerStats(@Query("days") days: string = "7") {
-    const daysNum = parseInt(days) || 7;
+    const daysNum = Math.min(Math.max(parseInt(days) || 7, 1), 365);
     const since = new Date();
     since.setDate(since.getDate() - daysNum);
 
@@ -111,7 +111,7 @@ export class AdminController {
   @ApiOperation({ summary: "Get user activity timeline" })
   @ApiQuery({ name: "days", required: false, type: Number })
   async getUserActivity(@Query("days") days: string = "7") {
-    const daysNum = parseInt(days) || 7;
+    const daysNum = Math.min(Math.max(parseInt(days) || 7, 1), 365);
     const since = new Date();
     since.setDate(since.getDate() - daysNum);
 

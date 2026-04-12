@@ -1,4 +1,4 @@
-import { Injectable, Logger } from "@nestjs/common";
+import { Injectable, Logger, ConflictException } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { PrismaService } from "../prisma/prisma.service";
 import { TaapiService } from "../data-sources/taapi.service";
@@ -11,7 +11,6 @@ import { StockTwitsService } from "../data-sources/stocktwits.service";
 import { FredService } from "../data-sources/fred.service";
 import { AlphaVantageService } from "../data-sources/alpha-vantage.service";
 import { AICommitteeService } from "../ai-committee/ai-committee.service";
-import axios from "axios";
 
 export interface ScannerResult {
   symbol: string;
@@ -36,6 +35,7 @@ export interface ScannerResult {
 export class ScannerService {
   private readonly logger = new Logger(ScannerService.name);
   private readonly abacusApiKey: string;
+  private scanInProgress = false;
 
   // S&P 500 + high-volume tech/growth stocks
   private readonly SCAN_UNIVERSE = [
@@ -132,35 +132,43 @@ export class ScannerService {
    * Main scanner - runs through universe and finds setups
    */
   async scanMarket(): Promise<ScannerResult[]> {
-    this.logger.log("Starting market scan...");
-
-    const results: ScannerResult[] = [];
-
-    // Get macro context first (affects all stocks)
-    const macroData = await this.getMacroContext();
-
-    // Scan each symbol in parallel (with rate limiting)
-    const batchSize = 5;
-    for (let i = 0; i < this.SCAN_UNIVERSE.length; i += batchSize) {
-      const batch = this.SCAN_UNIVERSE.slice(i, i + batchSize);
-      const batchResults = await Promise.all(
-        batch.map((symbol) => this.analyzeSymbol(symbol, macroData)),
-      );
-
-      results.push(...batchResults.filter((r) => r !== null));
-
-      // Rate limiting: wait 1 second between batches
-      if (i + batchSize < this.SCAN_UNIVERSE.length) {
-        await new Promise((resolve) => setTimeout(resolve, 1000));
-      }
+    if (this.scanInProgress) {
+      throw new ConflictException("Scan already in progress");
     }
+    this.scanInProgress = true;
+    try {
+      this.logger.log("Starting market scan...");
 
-    // Sort by AI score descending
-    results.sort((a, b) => b.aiScore - a.aiScore);
+      const results: ScannerResult[] = [];
 
-    this.logger.log(`Scan complete. Found ${results.length} setups.`);
+      // Get macro context first (affects all stocks)
+      const macroData = await this.getMacroContext();
 
-    return results;
+      // Scan each symbol in parallel (with rate limiting)
+      const batchSize = 5;
+      for (let i = 0; i < this.SCAN_UNIVERSE.length; i += batchSize) {
+        const batch = this.SCAN_UNIVERSE.slice(i, i + batchSize);
+        const batchResults = await Promise.all(
+          batch.map((symbol) => this.analyzeSymbol(symbol, macroData)),
+        );
+
+        results.push(...batchResults.filter((r) => r !== null));
+
+        // Rate limiting: wait 1 second between batches
+        if (i + batchSize < this.SCAN_UNIVERSE.length) {
+          await new Promise((resolve) => setTimeout(resolve, 1000));
+        }
+      }
+
+      // Sort by AI score descending
+      results.sort((a, b) => b.aiScore - a.aiScore);
+
+      this.logger.log(`Scan complete. Found ${results.length} setups.`);
+
+      return results;
+    } finally {
+      this.scanInProgress = false;
+    }
   }
 
   /**
@@ -185,6 +193,20 @@ export class ScannerService {
 
       // Skip if no quote data
       if (!quote) return null;
+
+      // Count how many data sources returned valid data
+      const dataSourceResults = [quote, rsi, macd, ivRank, optionsFlow, sentiment, news];
+      const validSources = dataSourceResults.filter(
+        (d) => d !== null && d !== undefined,
+      ).length;
+      const totalSources = dataSourceResults.length;
+
+      if (validSources < 2) {
+        this.logger.warn(
+          `Skipping ${symbol}: only ${validSources}/${totalSources} data sources returned data`,
+        );
+        return null;
+      }
 
       // Calculate sentiment score
       const sentimentScore = this.stocktwits.calculateSentiment(
@@ -236,18 +258,37 @@ export class ScannerService {
    * Get macro economic context
    */
   private async getMacroContext(): Promise<any> {
-    const [fedFunds, vix, treasuryYield] = await Promise.all([
-      this.fred.getFedFundsRate(),
-      this.fred.getVIX(),
-      this.fred.getTreasuryYield(),
-    ]);
+    try {
+      const [fedFunds, vix, treasuryYield] = await Promise.allSettled([
+        this.fred.getFedFundsRate(),
+        this.fred.getVIX(),
+        this.fred.getTreasuryYield(),
+      ]);
 
-    return {
-      fedFundsRate: fedFunds,
-      vix,
-      treasuryYield,
-      marketRegime: vix && vix > 25 ? "high_volatility" : "normal",
-    };
+      const fedFundsVal =
+        fedFunds.status === "fulfilled" ? fedFunds.value : null;
+      const vixVal = vix.status === "fulfilled" ? vix.value : null;
+      const treasuryVal =
+        treasuryYield.status === "fulfilled" ? treasuryYield.value : null;
+
+      return {
+        fedFundsRate: fedFundsVal,
+        vix: vixVal,
+        treasuryYield: treasuryVal,
+        marketRegime:
+          vixVal !== null && vixVal !== undefined && vixVal > 25
+            ? "high_volatility"
+            : "normal",
+      };
+    } catch (error) {
+      this.logger.error("Failed to fetch macro context", error.message);
+      return {
+        fedFundsRate: null,
+        vix: null,
+        treasuryYield: null,
+        marketRegime: "normal",
+      };
+    }
   }
 
   /**
@@ -464,39 +505,50 @@ export class ScannerService {
   async savePicksToDatabase(results: ScannerResult[]): Promise<void> {
     this.logger.log(`Saving ${results.length} picks to database...`);
 
-    const picks = results.map((result) => {
-      const currentPrice = result.signals.technical.price ?? 100;
-      const strikePrice = result.strike;
+    const picks = results
+      .map((result) => {
+        const strikePrice = result.strike;
 
-      // Calculate reasonable entry/target/stop based on strategy
-      let entryPrice = strikePrice * 0.1; // Default ~10% of strike
-      let targetPrice = entryPrice * 1.5; // 50% profit target
-      let stopLoss = entryPrice * 0.5; // 50% stop loss
+        // Calculate reasonable entry/target/stop based on strategy
+        let entryPrice = strikePrice * 0.1; // Default ~10% of strike
+        let targetPrice = entryPrice * 1.5; // 50% profit target
+        let stopLoss = entryPrice * 0.5; // 50% stop loss
 
-      // Adjust based on strategy
-      if (result.strategy === "LC" || result.strategy === "LP") {
-        // Long options: use premium estimate
-        entryPrice = strikePrice * 0.05; // ~5% of strike as premium
-        targetPrice = entryPrice * 2; // 100% profit target
-        stopLoss = entryPrice * 0.3; // 70% stop loss
-      } else if (result.strategy === "CCS" || result.strategy === "PCS") {
-        // Credit spreads: use width-based premium
-        entryPrice = strikePrice * 0.02; // ~2% credit collected
-        targetPrice = entryPrice * 0.5; // Close at 50% profit
-        stopLoss = entryPrice * 2; // Stop if doubles (loss of 1x premium)
-      }
+        // Adjust based on strategy
+        if (result.strategy === "LC" || result.strategy === "LP") {
+          // Long options: use premium estimate
+          entryPrice = strikePrice * 0.05; // ~5% of strike as premium
+          targetPrice = entryPrice * 2; // 100% profit target
+          stopLoss = entryPrice * 0.3; // 70% stop loss
+        } else if (result.strategy === "CCS" || result.strategy === "PCS") {
+          // Credit spreads: use width-based premium
+          entryPrice = strikePrice * 0.02; // ~2% credit collected
+          targetPrice = entryPrice * 0.5; // Close at 50% profit
+          stopLoss = entryPrice * 2; // Stop if doubles (loss of 1x premium)
+        }
 
-      return {
-        ticker: result.symbol,
-        strategy: result.strategy,
-        strikePrice: strikePrice,
-        expiry: new Date(result.expiration),
-        entryPrice: parseFloat(entryPrice.toFixed(2)),
-        targetPrice: parseFloat(targetPrice.toFixed(2)),
-        stopLoss: parseFloat(stopLoss.toFixed(2)),
-        aiScore: result.aiScore,
-        successRate: Math.round(result.successRate),
-      };
+        return {
+          ticker: result.symbol,
+          strategy: result.strategy,
+          strikePrice: strikePrice,
+          expiry: new Date(result.expiration),
+          entryPrice: parseFloat(entryPrice.toFixed(2)),
+          targetPrice: parseFloat(targetPrice.toFixed(2)),
+          stopLoss: parseFloat(stopLoss.toFixed(2)),
+          aiScore: result.aiScore,
+          successRate: Math.round(result.successRate),
+        };
+      })
+      .filter((p) => {
+        // Filter out picks with invalid dates
+        const date = new Date(p.expiry);
+        return !isNaN(date.getTime());
+      });
+
+    // Deactivate old picks before saving new ones
+    await this.prisma.pick.updateMany({
+      where: { isActive: true },
+      data: { isActive: false },
     });
 
     await this.prisma.pick.createMany({

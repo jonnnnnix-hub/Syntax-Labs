@@ -1,18 +1,15 @@
-import { Injectable, Logger } from "@nestjs/common";
+import { Injectable, Logger, OnModuleInit } from "@nestjs/common";
 import { PrismaService } from "../prisma/prisma.service";
 import { RegisterTokenDto } from "./dto/register-token.dto";
 
 @Injectable()
-export class PushNotificationsService {
+export class PushNotificationsService implements OnModuleInit {
   private readonly logger = new Logger(PushNotificationsService.name);
   private expo: any = null;
 
-  constructor(private prisma: PrismaService) {
-    // Dynamically import Expo SDK (ESM module)
-    this.initExpo();
-  }
+  constructor(private prisma: PrismaService) {}
 
-  private async initExpo() {
+  async onModuleInit() {
     const { Expo } = await import("expo-server-sdk");
     this.expo = new Expo();
   }
@@ -75,7 +72,7 @@ export class PushNotificationsService {
   }
 
   /**
-   * Send notifications for high-confidence AI picks (≥80% score)
+   * Send notifications for high-confidence AI picks (>=80% score)
    * This method should be called when new picks are generated
    */
   async sendHighConfidencePickNotifications(pickId: string) {
@@ -98,17 +95,18 @@ export class PushNotificationsService {
         return;
       }
 
-      // Get all push tokens
+      // Get push tokens only for users who have enabled push notifications and new picks notifications
       const pushTokens = await this.prisma.pushtoken.findMany({
-        include: {
-          user: true,
+        where: {
+          user: {
+            preferences: {
+              pushEnabled: true,
+              newPicksNotify: true,
+            },
+          },
         },
+        include: { user: true },
       });
-
-      // Ensure expo is initialized
-      if (!this.expo) {
-        await this.initExpo();
-      }
 
       // Filter for valid Expo tokens
       const { Expo } = await import("expo-server-sdk");
@@ -125,7 +123,7 @@ export class PushNotificationsService {
       const messages: any[] = validTokens.map((pt) => ({
         to: pt.token,
         sound: "default",
-        title: `🎯 High-Confidence Setup: ${pick.ticker}`,
+        title: `High-Confidence Setup: ${pick.ticker}`,
         body: `${pick.strategy} | Score: ${pick.aiScore}% | Success Rate: ${pick.successRate}%`,
         data: {
           pickId: pick.id,

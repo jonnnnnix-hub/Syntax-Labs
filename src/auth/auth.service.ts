@@ -50,7 +50,7 @@ export class AuthService {
         },
       });
 
-      this.logger.log(`User registered: ${user.email}`);
+      this.logger.log(`User registered: ${user.id}`);
 
       // Generate JWT token
       const token = this.jwt.sign({ sub: user.id, email: user.email });
@@ -86,7 +86,7 @@ export class AuthService {
         throw new UnauthorizedException("Invalid credentials");
       }
 
-      this.logger.log(`User logged in: ${user.email}`);
+      this.logger.log(`User logged in: ${user.id}`);
 
       // Generate JWT token
       const token = this.jwt.sign({ sub: user.id, email: user.email });

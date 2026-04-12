@@ -66,7 +66,7 @@ export class FinnhubService {
 
       return response.data ?? [];
     } catch (error) {
-      this.logger.error(`Failed to fetch news for ${symbol}:`, error);
+      this.logger.error(`Failed to fetch news for ${symbol}: ${error.message} (status: ${error.response?.status})`);
       return [];
     }
   }
@@ -88,7 +88,7 @@ export class FinnhubService {
 
       return response.data ?? [];
     } catch (error) {
-      this.logger.error("Failed to fetch market news:", error);
+      this.logger.error(`Failed to fetch market news: ${error.message} (status: ${error.response?.status})`);
       return [];
     }
   }
@@ -110,7 +110,7 @@ export class FinnhubService {
 
       return response.data ?? null;
     } catch (error) {
-      this.logger.error(`Failed to fetch sentiment for ${symbol}:`, error);
+      this.logger.error(`Failed to fetch sentiment for ${symbol}: ${error.message} (status: ${error.response?.status})`);
       return null;
     }
   }
@@ -132,7 +132,7 @@ export class FinnhubService {
 
       return response.data ?? [];
     } catch (error) {
-      this.logger.error(`Failed to fetch earnings for ${symbol}:`, error);
+      this.logger.error(`Failed to fetch earnings for ${symbol}: ${error.message} (status: ${error.response?.status})`);
       return [];
     }
   }
