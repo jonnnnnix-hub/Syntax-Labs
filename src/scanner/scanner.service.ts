@@ -251,20 +251,47 @@ export class ScannerService {
         macro: macroData,
       };
 
+      // LOCAL COMPOSITE SCORER — pre-filter before LLM committee
+      // Gives base functionality even without LLM availability
+      const { CompositeScorer } = await import(
+        "../scoring/composite-scorer.service"
+      );
+      const scorer = new CompositeScorer();
+      const composite = scorer.calculate({
+        technical: { rsi },
+        options: { ivRank },
+        flow: { netBullishPremium: optionsFlow?.length ? optionsFlow.length * 10_000 : 0 },
+        sentiment: { bullishRatio: sentimentScore > 0 ? 0.6 : sentimentScore < 0 ? 0.3 : 0.5 },
+        macro: { vix: macroData?.vix },
+      });
+
+      // Pre-filter: only send to LLM committee if localScore >= 40
+      if (composite.normalizedScore < 40) {
+        this.logger.log(
+          `${symbol} filtered by composite scorer: ${composite.normalizedScore}/100`,
+        );
+        return null;
+      }
+
       // Use LLM to analyze and generate setup
       const setup = await this.generateSetupWithAI(symbol, quote, signals);
 
       if (!setup) return null;
+
+      // Blend local + AI scores: finalScore = 0.35 * local + 0.65 * AI
+      const blendedScore = scorer.blend(composite.normalizedScore, setup.aiScore);
 
       return {
         symbol,
         strategy: setup.strategy,
         strike: setup.strike,
         expiration: setup.expiration,
-        aiScore: setup.aiScore,
+        aiScore: blendedScore,
         successRate: setup.successRate,
         reasoning: setup.reasoning,
         signals,
+        localScore: composite.normalizedScore,
+        compositeBreakdown: composite,
       };
     } catch (error) {
       this.logger.error(`Failed to analyze ${symbol}:`, error);
@@ -292,7 +319,19 @@ export class ScannerService {
       fedFundsRate: fedFunds,
       vix,
       treasuryYield,
-      marketRegime: vix && vix > 25 ? "high_volatility" : "normal",
+      marketRegime:
+        vix && vix > 30
+          ? "high_volatility"
+          : vix && vix > 25
+            ? "elevated_volatility"
+            : "normal",
+      // VIX > 30 gating: bias toward premium selling strategies
+      strategyBias:
+        vix && vix > 30
+          ? "premium_selling" // Iron Condor, Short Strangle
+          : vix && vix < 15
+            ? "directional" // Long Call, Long Put
+            : "balanced",
     };
   }
 
